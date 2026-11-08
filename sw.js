@@ -1,4 +1,4 @@
-const CACHE = 'spor-v2';
+const CACHE = 'spor-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', e => {
