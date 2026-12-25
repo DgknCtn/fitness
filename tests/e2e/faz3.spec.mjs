@@ -45,7 +45,7 @@ test('öneri: bütün setler üst sınırda → +2,5 kg', async ({ page }) => {
 
 test('başlat / bitir: süre, set, hacim ve rekor özeti', async ({ page }) => {
   await start(page);
-  await page.getByRole('button', { name: '▶ Başlat' }).click();
+  await page.getByRole('button', { name: 'Başlat' }).click();
   await expect(page.locator('.wo-bar')).toContainText('Bitir');
   for (const j of [0, 1]) {
     const r = rows(page, 'Test Chest Press').nth(j);
@@ -53,7 +53,7 @@ test('başlat / bitir: süre, set, hacim ve rekor özeti', async ({ page }) => {
     await r.locator('.set-inp').nth(1).fill('6');
     await r.locator('.set-check').click();
   }
-  await page.getByRole('button', { name: '■ Bitir' }).click();
+  await page.getByRole('button', { name: 'Bitir' }).click();
   const sheet = page.locator('#sheet-body');
   await expect(sheet).toContainText('780 kg');
   await expect(sheet.locator('.sum-box').nth(1)).toContainText('2');
@@ -67,7 +67,7 @@ test('başlat / bitir: süre, set, hacim ve rekor özeti', async ({ page }) => {
 
 test('antrenman ortasında kapatıp açınca kalınan yerden sürer (sayaç dahil)', async ({ page }) => {
   await start(page);
-  await page.getByRole('button', { name: '▶ Başlat' }).click();
+  await page.getByRole('button', { name: 'Başlat' }).click();
   await rows(page, 'Test Chest Press').nth(0).locator('.set-check').click();
   await expect(page.locator('#rest-timer')).toHaveClass(/show/);
   await page.reload();
@@ -141,7 +141,7 @@ test('ısınma seti ve RIR kaydedilir, ısınma öneriye girmez', async ({ page 
 
 test('cardio: evdeki bisiklet tek dokunuş', async ({ page }) => {
   await start(page);
-  await page.getByRole('button', { name: '🚴 Ev bisikleti · 20 dk' }).click();
+  await page.getByRole('button', { name: 'Ev bisikleti · 20 dk' }).click();
   await expect(page.locator('.cardio-row')).toContainText('20 dk');
   await page.getByRole('button', { name: '+ Cardio' }).click();
   await page.locator('#cardio-type .chip', { hasText: 'Koşu bandı' }).click();
@@ -158,6 +158,6 @@ test('antrenman sürerken ekran kilidi istenir', async ({ page }) => {
     Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => { window.__wl++; return { released: false, release: async () => {} }; } } });
   });
   await start(page);
-  await page.getByRole('button', { name: '▶ Başlat' }).click();
+  await page.getByRole('button', { name: 'Başlat' }).click();
   await expect.poll(() => page.evaluate(() => window.__wl)).toBeGreaterThan(0);
 });
