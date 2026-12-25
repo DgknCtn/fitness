@@ -7,7 +7,9 @@ import {
   saveMeal, deleteMeal, saveMacros,
 } from '../../db/actions';
 import { DAYS_LONG, timeToMins } from '../../domain/dates';
-import { parseReps, fmtReps, uid, upperTR, normName } from '../../domain/parse';
+import { parseReps, fmtReps, uid, upperTR, normName, numIn } from '../../domain/parse';
+import { EQUIPMENT, MUSCLES } from '../../domain/exercise-meta';
+import type { ItemForm as ItemFormT } from '../../db/actions';
 import { WORKOUT_TYPE_META, TYPE_KEYS, type TypeKey, type DayKind, type Pill } from '../../domain/types';
 import { hex } from '../../ui/common';
 import { openSheet, closeSheet } from '../../ui/sheet';
@@ -123,6 +125,7 @@ function ItemForm({ tk, idx }: { tk: TypeKey; idx: number }) {
   // Aynı hareketi kullanan diğer günler (H6)
   const others = it ? typesOf(s, it.exerciseId).filter(t => t !== tk) : [];
   const renamed = !!ex && normName(name) !== normName(ex.name);
+  const nextItem = idx >= 0 ? s.templates[tk].items[idx + 1] : null;
   return <>
     <label class="f-label" for="ex-name">Egzersiz Adı</label>
     <input class="f-input" id="ex-name" value={name} onInput={e => setName((e.currentTarget as HTMLInputElement).value)} placeholder="Bench Press, Squat..." />
@@ -141,7 +144,31 @@ function ItemForm({ tk, idx }: { tk: TypeKey; idx: number }) {
     <label class="f-label" for="ex-warm">Yoğunluk (RIR / Failure)</label>
     <input class="f-input mono" id="ex-warm" defaultValue={it?.targetRir || ''} placeholder="Rir1, Failure, Rir1-2..." />
     <label class="f-label" for="ex-note">Not</label>
-    <input class="f-input" id="ex-note" defaultValue={it?.note || ''} placeholder="Super set, ekipman..." />
+    <input class="f-input" id="ex-note" defaultValue={it?.note || ''} placeholder="Program notu..." />
+    {nextItem && (
+      <label class="f-check">
+        <input type="checkbox" id="ex-superset" defaultChecked={!!it?.supersetGroup && nextItem.supersetGroup === it.supersetGroup} />
+        <span>Sonraki hareketle süperset <span class="f-check-sub">({itemExercise(s, nextItem).name}) · sayaç ikincisinden sonra başlar</span></span>
+      </label>
+    )}
+    <div class="f-row">
+      <div style={{ flex: 1 }}><label class="f-label" for="ex-rest">Dinlenme (sn)</label>
+        <input class="f-input mono" id="ex-rest" inputMode="numeric" defaultValue={it?.restSec ? String(it.restSec) : ''} placeholder={String(s.settings.app.restSec)} /></div>
+      <div style={{ flex: 1 }}><label class="f-label" for="ex-inc">Artış adımı (kg)</label>
+        <input class="f-input mono" id="ex-inc" inputMode="decimal" defaultValue={ex ? String(ex.increment) : ''} placeholder="2.5" /></div>
+    </div>
+    <div class="f-row">
+      <div style={{ flex: 1 }}><label class="f-label" for="ex-equip">Ekipman</label>
+        <select class="f-input" id="ex-equip" defaultValue={ex?.equipment || ''}>
+          <option value="">Otomatik</option>
+          {Object.entries(EQUIPMENT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select></div>
+      <div style={{ flex: 1 }}><label class="f-label" for="ex-muscle">Kas grubu</label>
+        <select class="f-input" id="ex-muscle" defaultValue={ex?.muscle || ''}>
+          <option value="">Otomatik</option>
+          {Object.entries(MUSCLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select></div>
+    </div>
     {it && <button class="big-btn danger" style={{ margin: '22px 0 0' }} onClick={() => {
       closeSheet();
       const undo = deleteTemplateItem(tk, idx);
@@ -163,6 +190,11 @@ export function openItemSheet(tk: TypeKey, idx: number) {
         name, sets: parseInt(val('ex-sets')) || 3, repMin: r.min, repMax: r.max,
         targetRir: val('ex-warm').trim() || undefined, note: val('ex-note').trim() || undefined,
         renameAll: all ? all.checked : true,
+        restSec: (() => { const n = numIn(val('ex-rest'), 15, 600, true); return typeof n === 'number' ? n : undefined; })(),
+        increment: (() => { const n = numIn(val('ex-inc'), 0, 50); return typeof n === 'number' ? n : undefined; })(),
+        equipment: (val('ex-equip') || undefined) as ItemFormT['equipment'],
+        muscle: val('ex-muscle') || undefined,
+        supersetWithNext: (document.getElementById('ex-superset') as HTMLInputElement | null)?.checked,
       });
       showToast('✓ Kaydedildi');
     },

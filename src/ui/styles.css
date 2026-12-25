@@ -375,3 +375,67 @@ button{font-family:inherit}
 /* TYPE PICKER */
 .day-header-badge{gap:6px}
 .badge:active{opacity:.7}
+
+/* ── FAZ 3: ANTRENMAN MODU ── */
+.wo-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.gym-chip{min-height:44px;padding:0 14px;border-radius:22px;background:var(--bg2);border:1px solid var(--border);font-size:13px;font-weight:700;color:var(--text)}
+.wo-state{display:flex;align-items:center;gap:8px;margin-left:auto}
+.wo-time{font-family:'DM Mono',monospace;font-size:13px;color:var(--muted)}
+.wo-btn{min-height:44px;padding:0 16px;border-radius:12px;background:var(--bg3);border:1px solid var(--border);font-weight:800;font-size:14px}
+.wo-btn.start{background:var(--supp);color:#0a0a0f;border:none}
+.wo-btn.finish{background:rgba(255,107,138,.14);color:var(--push);border-color:rgba(255,107,138,.35)}
+
+.ex-card-head{position:relative}
+.ex-menu-btn{width:44px;height:44px;border-radius:12px;color:var(--muted);font-size:20px;flex-shrink:0;margin:-8px -8px -8px 0}
+.ex-card-exnote{font-size:12px;color:var(--drug);margin-top:2px}
+
+.sug{display:flex;align-items:center;gap:10px;background:rgba(107,159,255,.08);border:1px solid rgba(107,159,255,.25);border-radius:12px;padding:8px 10px;margin-bottom:10px}
+.sug-main{flex:1;min-width:0}
+.sug-val{font-size:13px}
+.sug-val b{font-family:'DM Mono',monospace;font-weight:500;color:var(--pull)}
+.sug-why{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-top:2px}
+.sug-apply{min-height:44px;padding:0 14px;border-radius:10px;background:var(--pull);color:#0a0a0f;font-weight:800;font-size:13px;flex-shrink:0}
+.stalled{margin-left:6px;font-size:10px;font-weight:800;letter-spacing:.06em;color:#0a0a0f;background:var(--drug);border-radius:6px;padding:2px 6px}
+
+.set-row{position:relative}
+.set-row.warm .set-lbl,.set-del.warm{color:var(--cardio)}
+.set-rir-tag{position:absolute;right:56px;top:-6px;font-family:'DM Mono',monospace;font-size:9px;color:var(--supp)}
+.set-row.active{display:block;background:var(--bg3);border:1px solid rgba(255,107,138,.35);border-radius:14px;padding:8px;margin:2px 0 8px}
+.sa-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+.sa-actions .set-lbl{width:28px;font-size:15px;color:var(--text);flex-shrink:0}
+.sa-actions .set-del{flex-shrink:0}
+.step-field{display:flex;align-items:center;gap:4px;min-width:0}
+.step-field .set-inp{height:52px;font-size:20px;background:var(--bg2);flex:1;min-width:0;padding:0 2px}
+.step-btn{width:44px;height:52px;border-radius:10px;background:var(--bg2);border:1px solid var(--border);font-size:22px;color:var(--text);flex-shrink:0}
+.step-btn:active{background:var(--bg)}
+.sa-actions{display:flex;gap:8px;align-items:center;margin-top:8px}
+.rir-chips{display:flex;align-items:center;gap:4px}
+.rir-lbl{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);margin-right:2px}
+.rir-chip{width:36px;height:44px;border-radius:10px;background:var(--bg2);border:1px solid var(--border);font-family:'DM Mono',monospace;font-size:14px;color:var(--muted)}
+.rir-chip.on{border-color:var(--supp);color:var(--supp)}
+.set-check.big{flex:1;white-space:nowrap;height:52px;font-size:16px;font-weight:800;background:var(--supp);color:#0a0a0f;border:none}
+.set-add-row{display:flex;gap:6px}
+.set-add-row .set-add{flex:1}
+
+.superset{border-left:3px solid var(--cardio);padding-left:8px;margin-bottom:8px}
+.superset-lbl{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.06em;color:var(--cardio);margin:0 0 6px}
+
+.sum-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.sum-box{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:12px 8px;text-align:center}
+.sum-val{font-family:'DM Mono',monospace;font-size:17px;font-weight:500}
+.sum-lbl{font-size:10px;color:var(--muted);margin-top:2px}
+.pr-row{background:var(--bg3);border:1px solid rgba(255,221,107,.3);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+.pr-name{font-weight:700;font-size:14px}
+.pr-detail{font-family:'DM Mono',monospace;font-size:12px;color:var(--drug);margin-top:3px}
+.pr-prev{color:var(--muted)}
+
+.cardio{margin-top:14px;background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:12px 14px}
+.cardio-title{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--cardio);margin-bottom:8px}
+.cardio-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)}
+.cardio-main{flex:1;min-width:0}
+.cardio-name{font-size:14px;font-weight:700}
+.cardio-meta{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)}
+.cardio-actions{display:flex;gap:6px;margin-top:8px}
+.cardio-quick{flex:1;min-height:44px;border-radius:10px;background:rgba(255,184,107,.12);border:1px solid rgba(255,184,107,.3);color:var(--cardio);font-weight:700;font-size:13px}
+.cardio-actions .set-add{flex:0 0 auto;width:auto;padding:0 16px;min-height:44px}
+.f-select{appearance:none;-webkit-appearance:none}
