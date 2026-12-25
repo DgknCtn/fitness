@@ -51,6 +51,7 @@ export function toData(s: State = state): DataV4 {
 export function initStore(database: SporDB | null, data: DataV4) {
   db = database;
   state = fromData(data);
+  replayJournal();
   notify();
 }
 
@@ -85,8 +86,39 @@ function setSaveError(on: boolean) {
   errListeners.forEach(f => f(on));
 }
 
+// ── Günlük: IndexedDB işlemi bitmeden sayfa kapanırsa son yazma kaybolmasın ──
+// Bekleyen kayıtlar senkron olarak localStorage'a da yazılır; IndexedDB onaylayınca silinir.
+export const JOURNAL_KEY = 'spor_pending';
+const ls = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
+let journal: Record<string, unknown> = {};
+function saveJournal() {
+  const st = ls();
+  if (!st) return;
+  try {
+    if (Object.keys(journal).length) st.setItem(JOURNAL_KEY, JSON.stringify(journal));
+    else st.removeItem(JOURNAL_KEY);
+  } catch { /* kota dolu: IndexedDB yine de yazılıyor */ }
+}
+function replayJournal() {
+  const st = ls();
+  const raw = st?.getItem(JOURNAL_KEY);
+  if (!raw) return;
+  let j: Record<string, unknown>;
+  try { j = JSON.parse(raw); } catch { st!.removeItem(JOURNAL_KEY); return; }
+  for (const [key, rec] of Object.entries(j)) {
+    const [t, id] = key.split('|') as [TableName, string];
+    if (!(t in state)) continue;
+    const table = state[t] as Record<string, unknown>;
+    if (rec) table[id] = rec; else delete table[id];
+    schedule(t, id);
+  }
+}
+
 function schedule(table: TableName, id: string) {
-  dirty.add(`${table}|${id}`);
+  const key = `${table}|${id}`;
+  dirty.add(key);
+  journal[key] = (state[table] as Record<string, unknown>)[id] ?? null;
+  saveJournal();
   chain = chain.then(flushDirty);
 }
 
@@ -103,6 +135,8 @@ async function flushDirty() {
       }
     });
     items.forEach(k => dirty.delete(k));
+    for (const k of items) if (!dirty.has(k)) delete journal[k];
+    saveJournal();
     setSaveError(false);
   } catch (err) {
     console.error('Kayıt başarısız', err);
@@ -133,6 +167,8 @@ export function touch(table: TableName, id: string) {
 export async function replaceAll(data: DataV4) {
   state = fromData(data);
   dirty.clear();
+  journal = {};
+  saveJournal();
   notify();
   if (!db) return;
   await chain;
