@@ -10,6 +10,18 @@ const pages = [
   ['olcum', async p => p.locator('#nav-track').click()],
   ['duzenle', async p => p.locator('#nav-edit').click()],
   ['ayarlar', async p => p.locator('#nav-settings').click()],
+  ['antrenman-surerken', async p => {
+    await p.getByRole('button', { name: '▶ Başlat' }).click();
+    await p.locator('.ex-card').first().locator('.set-check').first().click();
+  }],
+  ['antrenman-ozet', async p => {
+    await p.getByRole('button', { name: '▶ Başlat' }).click();
+    const r = p.locator('.ex-card').first().locator('.set-row:not(.set-head)');
+    await r.nth(0).locator('.set-inp').nth(0).fill('65');
+    await r.nth(0).locator('.set-check').click();
+    await p.getByRole('button', { name: '■ Bitir' }).click();
+  }],
+  ['antrenman-cardio', async p => p.locator('.cardio').scrollIntoViewIfNeeded()],
 ];
 for (const [name, go] of pages) {
   test(`ekran ${name}`, async ({ page }) => {

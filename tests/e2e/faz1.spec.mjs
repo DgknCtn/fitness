@@ -146,7 +146,7 @@ test('H9: sayı olmayan ve aralık dışı giriş reddedilir', async ({ page }) 
 test('eklenen set silinebilir', async ({ page }) => {
   await start(page);
   const card = page.locator('.ex-card').first();
-  await card.locator('.set-add').click();
+  await card.locator('.set-add', { hasText: 'Set ekle' }).click();
   await expect(card.locator('.set-row:not(.set-head)')).toHaveCount(3);
   await card.locator('.set-del').click();
   await expect(page.locator('.ex-card').first().locator('.set-row:not(.set-head)')).toHaveCount(2);
