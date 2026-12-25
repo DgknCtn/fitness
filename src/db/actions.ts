@@ -1,11 +1,12 @@
 // Veriyi değiştiren işlemler. Geri alınabilir olanlar, yalnızca kendi işlemini geri alan bir fonksiyon döndürür.
+import { morningFrom } from '../domain/schedule';
 import { getState, put, del, touch, settings, replaceAll, toData } from './store';
 import {
   sessionFor, sessionIdFor, typeKeyFor, defaultTypeKey, dayItems, itemSets, prevFor, isFrozen,
   checkId, findExerciseByName, typesOf,
 } from './queries';
 import type {
-  Session, SetLog, TemplateItem, TypeKey, ScheduleItem, Meal, Measurement, Exercise, DayKind, DataV4, CardioLog, SetKind,
+  Session, SetLog, TemplateItem, TypeKey, ScheduleItem, Meal, Measurement, Exercise, DayKind, DataV4, CardioLog, SetKind, Slot,
 } from '../domain/types';
 import { numIn, SET_LIMITS, uid, normName } from '../domain/parse';
 import { todayStr } from '../domain/dates';
@@ -456,4 +457,26 @@ export function updateItem(date: string, itemId: string, patch: Partial<Template
   const ses = sessionFor(s, date);
   const pi = ses?.plan.find(i => i.id === itemId);
   if (ses && pi) { Object.assign(pi, patch); touch('sessions', ses.id); }
+}
+
+// ── Sabah / akşam antrenmanı ──
+export function setDateSlot(date: string, slot: Slot | null) {
+  const st = settings();
+  const map = { ...(st.dateSlot || {}) };
+  if (slot) map[date] = slot; else delete map[date];
+  st.dateSlot = map;
+  touch('settings', 'app');
+}
+export function setSlotDay(dow: number, slot: Slot) {
+  const st = settings();
+  st.slotDays = { ...(st.slotDays || {}), [dow]: slot };
+  touch('settings', 'app');
+}
+/** Akşam şablonundan sabah şablonu oluştur (yoksa) */
+export function createMorningTemplate(at = '07:00'): number {
+  const s = getState();
+  if (Object.values(s.schedule).some(i => i.dayKind === 'train_am')) return 0;
+  const items = morningFrom(Object.values(s.schedule).filter(i => i.dayKind === 'train'), at, () => uid('am_'));
+  items.forEach(i => put('schedule', i));
+  return items.length;
 }

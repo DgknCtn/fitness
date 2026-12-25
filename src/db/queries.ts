@@ -102,8 +102,18 @@ export function prevFor(s: State, exerciseId: string, date: string, gymId?: stri
 export function dayKind(s: State, date: string) {
   return metaFor(s, date).isTraining ? 'train' : 'rest';
 }
-export function scheduleFor(s: State, date: string): ScheduleItem[] {
+/** Antrenman günü sabah mı akşam mı: güne özel seçim > haftanın günü > akşam */
+export function slotFor(s: State, date: string): 'am' | 'pm' {
+  const st = s.settings.app;
+  return st.dateSlot?.[date] || st.slotDays?.[dowOf(date)] || 'pm';
+}
+export const hasMorningTemplate = (s: State) => Object.values(s.schedule).some(i => i.dayKind === 'train_am');
+export function scheduleKindFor(s: State, date: string): 'train' | 'train_am' | 'rest' {
   const kind = dayKind(s, date);
+  return kind === 'train' && slotFor(s, date) === 'am' && hasMorningTemplate(s) ? 'train_am' : kind;
+}
+export function scheduleFor(s: State, date: string): ScheduleItem[] {
+  const kind = scheduleKindFor(s, date);
   const name = metaFor(s, date).name;
   return Object.values(s.schedule).filter(i => i.dayKind === kind)
     .sort((a, b) => timeToMins(a.time) - timeToMins(b.time))

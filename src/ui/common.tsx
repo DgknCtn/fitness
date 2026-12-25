@@ -57,6 +57,4 @@ export function NumInput(p: NumInputProps) {
   );
 }
 
-export const hex = (c: string, fallback = '#ffffff') => ({
-  push: '#ff6b8a', pull: '#6b9fff', legs: '#6bffa0', swim: '#6be8ff', cardio: '#ffb86b',
-} as Record<string, string>)[c] || fallback;
+export { hex } from './palette';

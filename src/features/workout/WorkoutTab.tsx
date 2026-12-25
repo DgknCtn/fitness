@@ -17,6 +17,7 @@ import { switchPage } from '../../ui/nav';
 import { WorkoutBar } from './WorkoutBar';
 import { openItemMenu } from './ItemMenu';
 import { CardioSection } from './Cardio';
+import { Icon } from '../../ui/icons';
 
 const expanded = box(new Set<string>());
 function toggleCard(key: string) {
@@ -40,14 +41,14 @@ export function WorkoutTab({ date }: { date: string }) {
   useEffect(() => {
     if (scrolledFor === date) return;
     scrolledFor = date;
-    requestAnimationFrame(() => document.querySelector('#day-content .ex-card.current:not(:first-of-type)')?.scrollIntoView({ block: 'center' }));
+    requestAnimationFrame(() => document.querySelector('#day-content .ex-card.current:not(.first)')?.scrollIntoView({ block: 'center' }));
   }, [date]);
 
   if (!meta.isTraining) {
     return <>
-      <div class="workout-section" style={{ marginTop: 0 }}>
-        <div class="workout-group" style={{ color: 'var(--muted)', fontSize: '14px', padding: '20px 16px', lineHeight: 1.6 }}>
-          Bu gün dinlenme günü 😴<br />Antrenman yapacaksan yukarıdaki rozetten gün tipini değiştir.
+      <div class="workout-section mt-0">
+        <div class="workout-group empty-note">
+          <Icon name="moon" /> Bu gün dinlenme günü.<br />Antrenman yapacaksan yukarıdaki rozetten gün tipini değiştir.
         </div>
       </div>
       <CardioSection date={date} />
@@ -55,8 +56,8 @@ export function WorkoutTab({ date }: { date: string }) {
   }
   if (!items.length) {
     return <>
-      <div class="workout-section" style={{ marginTop: 0 }}>
-        <div class="workout-group" style={{ color: 'var(--muted)', fontSize: '14px', padding: '20px 16px' }}>
+      <div class="workout-section mt-0">
+        <div class="workout-group empty-note">
           Henüz egzersiz eklenmedi. <button class="link-btn" onClick={() => switchPage('edit')}>Düzenle →</button>
         </div>
       </div>
@@ -137,18 +138,19 @@ function ExerciseCard({ date, item, items, index, finished, current, open, onTog
   const activeJ = rows.findIndex(x => !x || !x.done);
   const gymName = prev?.otherGym ? s.settings.app.gyms.find(g => g.id === prev.gymId)?.name : null;
   return (
-    <div class={`ex-card${current ? ' current' : ''}${finished && !open ? ' finished' : ''}`}>
-      <div class="ex-card-head" role="button" tabIndex={0} aria-expanded={open} onClick={onToggle}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle(); } }}>
-        <div class="ex-card-num">{finished ? '✓' : index + 1}</div>
+    <div class={`ex-card${current ? ' current' : ''}${finished && !open ? ' finished' : ''}${index === 0 ? ' first' : ''}`}>
+      <div class="ex-card-head">
+        <button class="ex-card-toggle" aria-expanded={open} onClick={onToggle}>
+        <div class="ex-card-num">{finished ? <Icon name="check" size={14} label="Tamamlandı" /> : index + 1}</div>
         <div class="ex-card-title">
           <div class="ex-card-name">{ex.name}</div>
           <div class="ex-card-target"><b>{item.sets} × {fmtReps(item.repMin, item.repMax)}</b>{item.targetRir ? ` · ${item.targetRir}` : ''}</div>
           {item.note && <div class="ex-card-note">{item.note}</div>}
-          {ex.note && <div class="ex-card-exnote">📝 {ex.note}</div>}
+          {ex.note && <div class="ex-card-exnote"><Icon name="note" size={13} /> {ex.note}</div>}
           {finished && !open && <div class="ex-card-summary">{summary}</div>}
         </div>
-        <button class="ex-menu-btn" aria-label={`${ex.name} seçenekleri`} onClick={e => { e.stopPropagation(); openItemMenu(date, item); }}>⋯</button>
+        </button>
+        <button class="ex-menu-btn" aria-label={`${ex.name} seçenekleri`} onClick={e => { e.stopPropagation(); openItemMenu(date, item); }}><Icon name="more" size={20} /></button>
       </div>
       {open && (
         <div class="ex-card-body">
@@ -156,7 +158,7 @@ function ExerciseCard({ date, item, items, index, finished, current, open, onTog
             {prev ? `Geçen sefer (${fmtDate(prev.date)}${gymName ? `, ${gymName}` : ''}): ${prevSets.map(setText).join(' · ')}` : 'İlk kayıt — kg ve tekrarı gir, ✓ ile seti bitir.'}
           </div>
           {sug && <SuggestionLine sug={sug} onApply={() => { applySuggestion(date, item, sug.kg, sug.reps); showToast('Öneri boş setlere yazıldı'); }} />}
-          <div class="set-row set-head"><div style={{ textAlign: 'center' }}>SET</div><div style={{ textAlign: 'center' }}>KG</div><div style={{ textAlign: 'center' }}>TEKRAR</div><div /></div>
+          <div class="set-row set-head" aria-hidden="true"><div class="tc">SET</div><div class="tc">KG</div><div class="tc">TEKRAR</div><div /></div>
           {rows.map((st, j) => {
             const p = prevSets.find(x => x.order === j) || prevSets[prevSets.length - 1];
             return <SetRow key={j} date={date} item={item} items={items} j={j} st={st} p={p} active={j === activeJ && !finished}
@@ -190,7 +192,7 @@ function SetRow({ date, item, items, j, st, p, active, increment }: RowProps) {
   const repsInput = <NumInput value={st?.reps != null ? String(st.reps) : ''} placeholder={repsPh}
     inputMode="numeric" enterKeyHint="done" label={`Set ${j + 1} tekrar`} onInput={v => setField(date, item, j, 'reps', v)} />;
   const check = <button class={`set-check${active ? ' big' : ''}`} aria-label={`Set ${j + 1} tamam`} aria-pressed={!!st?.done}
-    onClick={() => onCheck(date, item, items, j)}>{active ? '✓ Tamam' : '✓'}</button>;
+    onClick={() => onCheck(date, item, items, j)}>{active ? <span class="with-icon"><Icon name="check" size={20} /> Tamam</span> : <Icon name="check" size={20} />}</button>;
 
   if (!active) {
     return (
@@ -212,14 +214,14 @@ function SetRow({ date, item, items, j, st, p, active, increment }: RowProps) {
     <div class={`set-row active${warm ? ' warm' : ''}`}>
       <div class="sa-fields">
         <div class="step-field">
-          <button class="step-btn" aria-label={`kg −${inc}`} onClick={() => step('kg', -1)}>−</button>
+          <button class="step-btn" aria-label={`kg −${inc}`} onClick={() => step('kg', -1)}><Icon name="minus" size={20} /></button>
           {kgInput}
-          <button class="step-btn" aria-label={`kg +${inc}`} onClick={() => step('kg', 1)}>+</button>
+          <button class="step-btn" aria-label={`kg +${inc}`} onClick={() => step('kg', 1)}><Icon name="plus" size={20} /></button>
         </div>
         <div class="step-field">
-          <button class="step-btn" aria-label="tekrar −1" onClick={() => step('reps', -1)}>−</button>
+          <button class="step-btn" aria-label="tekrar −1" onClick={() => step('reps', -1)}><Icon name="minus" size={20} /></button>
           {repsInput}
-          <button class="step-btn" aria-label="tekrar +1" onClick={() => step('reps', 1)}>+</button>
+          <button class="step-btn" aria-label="tekrar +1" onClick={() => step('reps', 1)}><Icon name="plus" size={20} /></button>
         </div>
       </div>
       <div class="sa-actions">

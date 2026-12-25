@@ -6,6 +6,8 @@ import { fmtDate, fmtDateLong, todayStr } from '../../domain/dates';
 import { numIn, uid, upperTR, fmtKg } from '../../domain/parse';
 import { WORKOUT_TYPE_META, TYPE_KEYS, METRIC_KEYS, type Measurement, type MetricKey, type Exercise, type SetLog } from '../../domain/types';
 import { hex } from '../../ui/common';
+import { LABEL, cvar } from '../../ui/palette';
+import { Icon } from '../../ui/icons';
 import { openSheet, closeSheet } from '../../ui/sheet';
 import { showToast } from '../../ui/toast';
 import { LineChart, Spark } from './Chart';
@@ -21,14 +23,14 @@ export const trackTab = box<TrackTab>('summary');
 const TABS: [TrackTab, string][] = [['summary', 'Özet'], ['calendar', 'Takvim'], ['exercises', 'Hareketler'], ['body', 'Vücut']];
 
 export const METRICS: { key: MetricKey; label: string; unit: string; color: string }[] = [
-  { key: 'kilo', label: 'Kilo', unit: 'kg', color: '#ff6b8a' },
-  { key: 'gogus', label: 'Göğüs', unit: 'cm', color: '#6b9fff' },
-  { key: 'bel', label: 'Bel', unit: 'cm', color: '#6bffa0' },
-  { key: 'kalca', label: 'Kalça', unit: 'cm', color: '#6be8ff' },
-  { key: 'kol', label: 'Kol', unit: 'cm', color: '#ffb86b' },
-  { key: 'bacak', label: 'Bacak', unit: 'cm', color: '#a8ff6b' },
-  { key: 'omuz', label: 'Omuz', unit: 'cm', color: '#c06bff' },
-  { key: 'yag', label: 'Vücut Yağ', unit: '%', color: '#ffdd6b' },
+  { key: 'kilo', label: 'Kilo', unit: 'kg', color: LABEL.push },
+  { key: 'gogus', label: 'Göğüs', unit: 'cm', color: LABEL.pull },
+  { key: 'bel', label: 'Bel', unit: 'cm', color: LABEL.legs },
+  { key: 'kalca', label: 'Kalça', unit: 'cm', color: LABEL.swim },
+  { key: 'kol', label: 'Kol', unit: 'cm', color: LABEL.cardio },
+  { key: 'bacak', label: 'Bacak', unit: 'cm', color: LABEL.supp },
+  { key: 'omuz', label: 'Omuz', unit: 'cm', color: LABEL.violet },
+  { key: 'yag', label: 'Vücut Yağ', unit: '%', color: LABEL.drug },
 ];
 
 const activeMetric = box<MetricKey>('kilo');
@@ -46,7 +48,7 @@ export function TrackPage() {
       <div class="header">
         <div class="header-left"><h1>GELİŞİM</h1><div class="date-str" id="track-date-str">İLERLEME TAKİBİ</div></div>
         <div class="header-right">
-          <button class="notif-btn" onClick={() => openMeasurementSheet(null)} style={{ color: 'var(--supp)', borderColor: 'rgba(168,255,107,.3)' }}>+ Ekle</button>
+          <button class="notif-btn add-chip" onClick={() => openMeasurementSheet(null)}><Icon name="plus" size={15} /> Ekle</button>
         </div>
       </div>
       <div class="seg track-seg" id="track-seg" role="tablist">
@@ -63,17 +65,17 @@ export function TrackPage() {
           <QuickWeight />
           <StatStrip entries={entries} />
           <MetricChart entries={entries} />
-          <div class="history-header" style={{ marginTop: '6px' }}><div class="history-title">KAYITLAR</div></div>
+          <div class="history-header gap"><div class="history-title">KAYITLAR</div></div>
           <div id="measure-history">
             {[...entries].reverse().map(e => (
-              <button key={e.id} class="measure-entry" style={{ width: '100%', textAlign: 'left' }} onClick={() => openMeasurementSheet(e.id)}>
+              <button key={e.id} class="measure-entry w-full tl" onClick={() => openMeasurementSheet(e.id)}>
                 <div class="measure-entry-top">
                   <div>
                     <div class="measure-date">{fmtDateLong(e.date)}</div>
                     <div class="measure-weight">{e.kilo ?? '—'} <span class="measure-weight-lbl">kg</span></div>
-                    {e.notes && <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '4px' }}>{e.notes}</div>}
+                    {e.notes && <div class="measure-note">{e.notes}</div>}
                   </div>
-                  <div style={{ color: 'var(--dim)', fontSize: '18px' }}>›</div>
+                  <Icon name="chevRight" class="chev" />
                 </div>
                 {METRICS.some(m => m.key !== 'kilo' && e[m.key] != null) && (
                   <div class="measure-tags">
@@ -113,8 +115,8 @@ function StatStrip({ entries }: { entries: Measurement[] }) {
   if (!last) {
     return (
       <div class="stat-strip" id="stat-strip">
-        <div class="stat-card" style={{ gridColumn: '1/-1', textAlign: 'center', color: 'var(--muted)', fontSize: '13px', padding: '20px' }}>
-          Henüz ölçüm yok.<br /><span style={{ color: 'var(--push)', fontSize: '12px' }}>Sağ üstten + Ekle'ye bas.</span>
+        <div class="stat-card empty">
+          Henüz ölçüm yok.<br /><span class="hint">Sağ üstten + Ekle'ye bas.</span>
         </div>
       </div>
     );
@@ -132,7 +134,7 @@ function StatStrip({ entries }: { entries: Measurement[] }) {
       <div class="stat-card">
         <div class="stat-val">{wt.lastAvg != null ? fmtKg(wt.lastAvg) : '—'}</div>
         <div class="stat-lbl">kg · 7 gün ort.</div>
-        <div class="stat-delta same" style={{ fontSize: '11px' }}>{wt.weeklyChange != null ? `haftalık ${wt.weeklyChange > 0 ? '+' : ''}${wt.weeklyChange} kg` : `${fmtDate(last.date)} · ${entries.length} kayıt`}</div>
+        <div class="stat-delta same sm">{wt.weeklyChange != null ? `haftalık ${wt.weeklyChange > 0 ? '+' : ''}${wt.weeklyChange} kg` : `${fmtDate(last.date)} · ${entries.length} kayıt`}</div>
       </div>
     </div>
   );
@@ -148,8 +150,8 @@ function MetricChart({ entries }: { entries: Measurement[] }) {
     <>
       <div class="metric-tabs" id="metric-tabs" role="tablist">
         {METRICS.map(x => (
-          <button key={x.key} role="tab" aria-selected={x.key === key} class={`metric-tab${x.key === key ? ' active' : ''}`}
-            style={x.key === key ? { borderColor: x.color, color: x.color } : {}} onClick={() => activeMetric.set(x.key)}>{x.label}</button>
+          <button key={x.key} role="tab" aria-selected={x.key === key} class={`metric-tab tinted${x.key === key ? ' active' : ''}`}
+            style={cvar({ c: x.color })} onClick={() => activeMetric.set(x.key)}>{x.label}</button>
         ))}
       </div>
       <div class="chart-card">
@@ -211,7 +213,7 @@ function ExerciseProgress() {
   const act = useBox(activeEx);
   let open = useBox(openSections);
   const sections = progressSections(s);
-  if (!sections.length) return <div id="ex-selector"><div style={{ color: 'var(--dim)', fontSize: '12px' }}>Henüz egzersiz eklenmedi.</div></div>;
+  if (!sections.length) return <div id="ex-selector"><div class="muted-note">Henüz egzersiz eklenmedi.</div></div>;
   if (open === null) { open = new Set(sections.length ? [sections[0].tk] : []); openSections.set(open); }
   const toggle = (tk: string) => { const n = new Set(open); if (n.has(tk)) n.delete(tk); else n.add(tk); openSections.set(n); };
   return (
@@ -220,9 +222,9 @@ function ExerciseProgress() {
         const isOpen = open!.has(sec.tk), c = hex(sec.color);
         return (
           <div key={sec.tk} class="ex-acc">
-            <button class="ex-acc-head" style={{ width: '100%' }} aria-expanded={isOpen} onClick={() => toggle(sec.tk)}>
+            <button class="ex-acc-head w-full" aria-expanded={isOpen} onClick={() => toggle(sec.tk)}>
               <span class="ex-acc-caret">{isOpen ? '▾' : '▸'}</span>
-              <span class="color-dot" style={{ background: c }} />
+              <span class="color-dot dot-c" style={cvar({ c })} />
               <span class="ex-acc-title">{upperTR(sec.name)}</span>
               <span class="ex-acc-count">{sec.items.length}</span>
             </button>
@@ -246,10 +248,10 @@ function ExRow({ ex, color, archived, open }: { ex: Exercise; color: string; arc
   const last = logs.length ? `${fmtKg(logs[logs.length - 1].weight)} kg` : '—';
   return (
     <div class="ex-item">
-      <button class="ex-item-head" style={{ width: '100%' }} aria-expanded={open} onClick={() => activeEx.set(open ? null : ex.id)}>
+      <button class="ex-item-head w-full" aria-expanded={open} onClick={() => activeEx.set(open ? null : ex.id)}>
         <div class="ex-item-name">{ex.name}<span class="ex-item-sub">{sub}</span></div>
         <div class="ex-item-right">
-          <span class="ex-item-last" style={{ color }}>{last}</span>
+          <span class="ex-item-last" style={cvar({ c: color })}>{last}</span>
           <span class="ex-item-delta"><Delta logs={logs} /></span>
           <span class="ex-item-spark"><Spark values={logs.map(l => l.weight)} color={color} /></span>
         </div>
@@ -262,9 +264,9 @@ function ExRow({ ex, color, archived, open }: { ex: Exercise; color: string; arc
 export function Delta({ logs }: { logs: ExLog[] }) {
   if (logs.length < 2) return null;
   const d = logs[logs.length - 1].weight - logs[logs.length - 2].weight;
-  if (d > 0) return <span style={{ color: 'var(--supp)' }}>▲+{d.toFixed(1)}</span>;
-  if (d < 0) return <span style={{ color: 'var(--push)' }}>▼{d.toFixed(1)}</span>;
-  return <span style={{ color: 'var(--muted)' }}>—</span>;
+  if (d > 0) return <span class="d-up">▲+{d.toFixed(1)}</span>;
+  if (d < 0) return <span class="d-down">▼{d.toFixed(1)}</span>;
+  return <span class="d-same">—</span>;
 }
 
 type ExMetric = 'top' | 'e1rm' | 'volume';
@@ -305,18 +307,18 @@ export function ExDetail({ logs, color, id }: { logs: ExLog[]; color: string; id
 function LogList({ logs, color }: { logs: ExLog[]; color: string }) {
   const sorted = [...logs].reverse().slice(0, 8);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '4px' }}>
+    <div class="log-list" style={cvar({ c: color })}>
       {sorted.map((e, i) => {
         const prev = sorted[i + 1];
         const d = prev ? e.weight - prev.weight : null;
         const setsStr = e.sets.map(x => x.reps != null ? `${fmtKg(x.kg)}×${x.reps}` : fmtKg(x.kg)).join(' · ');
         return (
-          <div key={e.date} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 0', borderBottom: '1px solid var(--border)', gap: '8px' }}>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: '12px', color: 'var(--muted)', minWidth: 0 }}>
-              {fmtDateLong(e.date)}{setsStr && <><br /><span style={{ fontSize: '11px', color: 'var(--dim)' }}>{setsStr}</span></>}
+          <div key={e.date} class="log-row">
+            <span class="log-date">
+              {fmtDateLong(e.date)}{setsStr && <><br /><span class="log-sets">{setsStr}</span></>}
             </span>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: '13px', fontWeight: 600, color, whiteSpace: 'nowrap' }}>
-              {fmtKg(e.weight)} kg {d === null ? '' : d > 0 ? <span style={{ color: 'var(--supp)' }}>▲ +{d.toFixed(1)}</span> : d < 0 ? <span style={{ color: 'var(--push)' }}>▼ {d.toFixed(1)}</span> : <span style={{ color: 'var(--muted)' }}>—</span>}
+            <span class="log-val">
+              {fmtKg(e.weight)} kg {d === null ? '' : d > 0 ? <span class="d-up">▲ +{d.toFixed(1)}</span> : d < 0 ? <span class="d-down">▼ {d.toFixed(1)}</span> : <span class="d-same">—</span>}
             </span>
           </div>
         );
@@ -337,21 +339,21 @@ export function openMeasurementSheet(id: string | null) {
         <input class="f-input mono" id="m-date" type="date" defaultValue={e.date || todayStr()} />
         <label class="f-label" for="m-kilo">Kilo (kg)</label>
         <input class="f-input mono" id="m-kilo" type="text" inputMode="decimal" defaultValue={e.kilo != null ? String(e.kilo) : ''} placeholder="82.5" />
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+        <div class="f-grid2">
           {METRICS.filter(m => m.key !== 'kilo').map(m => (
             <div key={m.key}>
-              <label class="f-label" style={{ marginTop: '10px' }} for={`m-${m.key}`}>{m.label} ({m.unit})</label>
+              <label class="f-label mt" for={`m-${m.key}`}>{m.label} ({m.unit})</label>
               <input class="f-input mono" id={`m-${m.key}`} type="text" inputMode="decimal" defaultValue={e[m.key] != null ? String(e[m.key]) : ''} placeholder="—" />
             </div>
           ))}
         </div>
-        <label class="f-label" style={{ marginTop: '12px' }} for="m-notes">Not</label>
+        <label class="f-label mt-3" for="m-notes">Not</label>
         <input class="f-input" id="m-notes" defaultValue={e.notes || ''} placeholder="Sabah aç karnına vb." />
-        {id && <button class="big-btn danger" style={{ margin: '22px 0 0' }} onClick={() => {
+        {id && <button class="big-btn danger danger-gap" onClick={() => {
           closeSheet();
           const undo = deleteMeasurement(id);
           showToast('Ölçüm silindi', () => { undo(); showToast('Geri alındı'); });
-        }}>🗑 Ölçümü Sil</button>}
+        }}>Ölçümü sil</button>}
       </>;
     },
     onSave: () => {

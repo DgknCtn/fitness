@@ -5,6 +5,7 @@ import { fmtKg } from '../../domain/parse';
 import { today } from '../../ui/common';
 import { useBox } from '../../ui/signals';
 import { LineChart } from './Chart';
+import { LABEL, cvar } from '../../ui/palette';
 import { fmtVolume } from '../workout/WorkoutBar';
 
 const sign = (n: number, unit = '') => `${n > 0 ? '+' : ''}${String(n).replace('.', ',')}${unit}`;
@@ -39,12 +40,12 @@ export function Summary() {
       <div class="chart-card" id="weight-trend">
         <div class="trend-row">
           <div><div class="trend-val">{wt.lastAvg != null ? fmtKg(wt.lastAvg) : '—'} <span class="trend-unit">kg</span></div><div class="trend-lbl">7 günlük ortalama</div></div>
-          <div style={{ textAlign: 'right' }}>
+          <div class="tr-right">
             <div class={`trend-val sm ${cls(wt.weeklyChange, false)}`}>{wt.weeklyChange != null ? sign(wt.weeklyChange, ' kg') : '—'}</div>
             <div class="trend-lbl">haftalık değişim</div>
           </div>
         </div>
-        {recent.length >= 2 ? <LineChart id="wt" color="#ff6b8a" points={recent} avg={recentAvg} />
+        {recent.length >= 2 ? <LineChart id="wt" color={LABEL.accent} points={recent} avg={recentAvg} />
           : <div class="chart-empty">Ortalama için birkaç gün kilo gir (Vücut sekmesi)</div>}
         <div class="trend-foot">
           <span>Bel: {waistNow ? `${fmtKg(waistNow.v)} cm` : '—'}{waistNow && waistOld && <span class={`tr ${cls(Math.round((waistNow.v - waistOld.v) * 10) / 10, false)}`}> {sign(Math.round((waistNow.v - waistOld.v) * 10) / 10, ' cm')} ({fmtDate(waistOld.date)}'den beri)</span>}</span>
@@ -68,8 +69,8 @@ export function Summary() {
           <div key={m} class="ms-row">
             <span class="ms-name">{muscleName(m)}</span>
             <span class="ms-bar" role="img" aria-label={`${muscleName(m)}: ${n} set`}>
-              <span class="ms-zone" style={{ left: `${SET_ZONE[0] / maxSets * 100}%`, width: `${(SET_ZONE[1] - SET_ZONE[0]) / maxSets * 100}%` }} />
-              <span class={`ms-fill${n >= SET_ZONE[0] ? ' ok' : ''}`} style={{ width: `${n / maxSets * 100}%` }} />
+              <span class="ms-zone" style={cvar({ zl: `${SET_ZONE[0] / maxSets * 100}%`, zw: `${(SET_ZONE[1] - SET_ZONE[0]) / maxSets * 100}%` })} />
+              <span class={`ms-fill${n >= SET_ZONE[0] ? ' ok' : ''}`} style={cvar({ w: `${n / maxSets * 100}%` })} />
             </span>
             <span class="ms-n">{n}{w.prevMuscles[m] != null && <span class="ms-prev"> / {w.prevMuscles[m]}</span>}</span>
           </div>

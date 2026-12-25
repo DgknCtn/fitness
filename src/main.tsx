@@ -13,6 +13,7 @@ import '@fontsource/dm-mono/latin-400.css';
 import '@fontsource/dm-mono/latin-ext-400.css';
 import '@fontsource/dm-mono/latin-500.css';
 import '@fontsource/dm-mono/latin-ext-500.css';
+import './ui/tokens.css';
 import './ui/styles.css';
 import { SporDB } from './db/db';
 import { boot } from './db/migrate';

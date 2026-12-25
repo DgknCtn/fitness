@@ -6,6 +6,8 @@ import { WORKOUT_TYPE_META, TYPE_KEYS, type TypeKey } from '../../domain/types';
 import { today, nowTick, hex } from '../../ui/common';
 import { openSheet, closeSheet } from '../../ui/sheet';
 import { showToast } from '../../ui/toast';
+import { Icon } from '../../ui/icons';
+import { cvar } from '../../ui/palette';
 import { setDayType } from '../../db/actions';
 import { WorkoutTab } from '../workout/WorkoutTab';
 import { DailyTab } from '../daily/DailyTab';
@@ -74,7 +76,7 @@ function nextText(s: ReturnType<typeof useStore>, date: string, t: string): stri
   if (date === t) {
     const now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
     const next = sched.find(x => timeToMins(x.time) > mins);
-    return next ? `${next.time} ${next.title}` : 'Bugün bitti 🎉';
+    return next ? `${next.time} ${next.title}` : 'Bugün bitti';
   }
   return sched[0] ? `${sched[0].time} ${sched[0].title}` : '—';
 }
@@ -88,11 +90,11 @@ function DayTabs({ date, todayStr }: { date: string; todayStr: string }) {
         const meta = WORKOUT_TYPE_META[tk];
         return (
           <button key={d} class={`day-tab c-${meta.color}${d === todayStr ? ' today' : ''}${d === date ? ' active' : ''}`}
-            data-date={d} onClick={() => selectDate(d)} aria-pressed={d === date}
-            aria-label={`${DAYS_TR[parseDate(d).getDay()]} ${parseDate(d).getDate()}, ${meta.name}`}>
+            data-date={d} onClick={() => selectDate(d)} aria-pressed={d === date}>
             <span class="day-name">{DAYS_TR[parseDate(d).getDay()]}</span>
             <span class="day-num">{parseDate(d).getDate()}</span>
-            <span class="day-type">{meta.short}</span>
+            <span class="day-type" aria-hidden="true">{meta.short}</span>
+            <span class="visually-hidden">, {meta.name}</span>
           </button>
         );
       })}
@@ -109,12 +111,12 @@ function DayBar({ date }: { date: string }) {
   const away = !weekDates(t).includes(date);
   return (
     <div class="day-header-badge">
-      {away && <button class="badge back-today" onClick={() => selectDate(t)} aria-label="Bugüne dön">‹ Bugün</button>}
-      <button class="badge" style={{ background: c + '1f', color: c, padding: '7px 14px', fontSize: '13px', border: 'none' }}
-        onClick={() => openTypePicker(date)} aria-label={`Gün tipi: ${meta.name}. Değiştir`}>{meta.name} ▾</button>
+      {away && <button class="badge back-today badge-lg" onClick={() => selectDate(t)} aria-label="Bugüne dön"><Icon name="chevLeft" size={14} /> Bugün</button>}
+      <button class="badge tint-badge badge-lg" style={cvar({ c })}
+        onClick={() => openTypePicker(date)} aria-label={`Gün tipi: ${meta.name}. Değiştir`}>{meta.name} <Icon name="chevDown" size={14} /></button>
       {overridden && (
-        <button class="badge" style={{ background: 'rgba(255,221,107,.12)', color: 'var(--drug)', padding: '7px 12px', border: 'none' }}
-          onClick={() => { setDayType(date, defaultTypeKey(s, date)); showToast('Varsayılana döndürüldü'); }}>× varsayılana dön</button>
+        <button class="badge badge-warn badge-lg"
+          onClick={() => { setDayType(date, defaultTypeKey(s, date)); showToast('Varsayılana döndürüldü'); }}><Icon name="undo" size={14} /> varsayılana dön</button>
       )}
     </div>
   );
@@ -127,16 +129,16 @@ export function TypeList({ current, defaultKey, onPick }: { current: TypeKey; de
         const meta = WORKOUT_TYPE_META[key];
         const active = key === current, c = hex(meta.color);
         return (
-          <button key={key} class="edit-row" onClick={() => onPick(key)}
-            style={{ width: '100%', textAlign: 'left', marginBottom: '6px', minHeight: '56px', color: 'inherit', ...(active ? { borderColor: c } : {}) }}>
-            <div class="color-dot" style={{ background: c }} />
-            <div style={{ flex: 1 }}>
-              <div class="edit-row-title" style={active ? { color: c } : {}}>
-                {meta.name}{key === defaultKey && <span style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 400 }}> (varsayılan)</span>}
+          <button key={key} class={`edit-row type-row${active ? ' selected' : ''}`} aria-pressed={active} onClick={() => onPick(key)}
+            style={cvar({ c })}>
+            <div class="color-dot dot-c" />
+            <div class="flex-1">
+              <div class="edit-row-title">
+                {meta.name}{key === defaultKey && <span class="sub-note"> (varsayılan)</span>}
               </div>
               <div class="edit-row-time">{meta.isTraining ? 'Antrenman günü' : 'Dinlenme günü'}</div>
             </div>
-            {active && <div style={{ color: c, fontSize: '18px', fontWeight: 700 }}>✓</div>}
+            {active && <Icon name="check" size={20} class="text-c" />}
           </button>
         );
       })}

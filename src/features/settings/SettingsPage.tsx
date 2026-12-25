@@ -6,6 +6,8 @@ import { fmtSec, todayStr, timeToMins } from '../../domain/dates';
 import { convertLegacy } from '../../domain/convert';
 import { normalizeLegacy, defaultLegacy } from '../../domain/legacy';
 import { showToast } from '../../ui/toast';
+import { openSheet } from '../../ui/sheet';
+import { Icon } from '../../ui/icons';
 import { getState } from '../../db/store';
 import { setsCsv, measurementsCsv } from '../../db/progress';
 
@@ -102,6 +104,26 @@ async function toggleNotifications() {
   showToast('✓ Bildirimler açık');
 }
 
+/** Önce yedek indirilir, sonra onay istenir; GERİ AL da çalışır */
+function openResetAll() {
+  openSheet({
+    title: 'Tüm verileri sıfırla',
+    saveLabel: 'Yedeği indir ve sıfırla',
+    render: () => <>
+      <p class="confirm-text">Bütün antrenman kayıtları, ölçümler ve ayarlar silinip başlangıç programı yüklenecek.
+        <b> Önce yedek dosyası indirilir.</b> Gerekirse Ayarlar › Yedekten içe aktar ile geri dönersin.</p>
+      <label class="f-check"><input type="checkbox" id="reset-ok" /><span>Evet, hepsini silmek istiyorum</span></label>
+    </>,
+    onSave: () => {
+      const ok = (document.getElementById('reset-ok') as HTMLInputElement).checked;
+      if (!ok) { showToast('Onay kutusunu işaretle'); return false; }
+      downloadBackup(`spor-yedek-sifirlama-oncesi-${todayStr()}.json`);
+      replaceData(convertLegacy(normalizeLegacy(defaultLegacy()))).then(before =>
+        showToast('Tüm veriler sıfırlandı', () => { replaceData(before); showToast('Geri alındı'); }));
+    },
+  });
+}
+
 export function SettingsPage() {
   const s = useStore();
   const st = s.settings.app;
@@ -114,7 +136,7 @@ export function SettingsPage() {
           <div class="setting-group-title">BİLDİRİMLER</div>
           <div class="setting-row">
             <div><div class="setting-label">Hatırlatıcılar</div><div class="setting-sub">Yalnızca uygulama açıkken çalışır</div></div>
-            <button class={`notif-btn${notifOn ? ' active' : ''}`} id="notif-btn2" onClick={toggleNotifications} aria-pressed={notifOn}>{notifOn ? 'Açık ✓' : 'Aç'}</button>
+            <button class={`notif-btn${notifOn ? ' active' : ''}`} id="notif-btn2" onClick={toggleNotifications} aria-pressed={notifOn}>{notifOn ? 'Açık' : 'Aç'}</button>
           </div>
         </div>
         <div class="setting-group">
@@ -128,35 +150,36 @@ export function SettingsPage() {
             </div>
           </div>
         </div>
-        <button class="big-btn secondary" onClick={() => showToast('Safari → Paylaş → Giriş Ekranına Ekle')}>📱 Ana Ekrana Ekle</button>
+        <button class="big-btn secondary with-icon w-full" onClick={() => showToast('Safari → Paylaş → Giriş Ekranına Ekle')}><Icon name="phone" size={16} /> Ana ekrana ekle</button>
 
         <div class="setting-group">
           <div class="setting-group-title">VERİ AKTARIMI</div>
-          <div class="setting-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '8px' }}>
-            <div class="setting-sub" style={{ fontSize: '12px', color: 'var(--muted)' }}>Verilerini telefon ↔ bilgisayar arasında taşımak için kullan.</div>
-            <button class="big-btn primary" style={{ marginBottom: 0 }} onClick={exportData}>⬆ Veriyi Dışa Aktar</button>
-            <label class="big-btn secondary" style={{ marginBottom: 0, textAlign: 'center', cursor: 'pointer' }}>
-              ⬇ Veriyi İçe Aktar
-              <input type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={onImportChange} />
+          <div class="setting-row stack">
+            <div class="setting-sub sm">Verilerini telefon ↔ bilgisayar arasında taşımak için kullan.</div>
+            <button class="big-btn primary flush with-icon" onClick={exportData}><Icon name="download" size={16} /> Yedeği indir</button>
+            <button class="big-btn secondary flush with-icon" onClick={shareBackup}><Icon name="upload" size={16} /> Yedeği paylaş (Drive, Dosyalar)</button>
+            <label class="big-btn secondary flush file-btn">
+              <Icon name="upload" size={16} /> Yedekten içe aktar
+              <input type="file" class="visually-hidden" accept=".json,application/json" onChange={onImportChange} />
             </label>
             <div class="f-row">
-              <button class="big-btn secondary" id="csv-sets" style={{ margin: 0 }} onClick={() => { downloadText(setsCsv(getState()), `spor-setler-${todayStr()}.csv`); showToast('✓ Setler CSV indirildi'); }}>Setler CSV</button>
-              <button class="big-btn secondary" id="csv-measure" style={{ margin: 0 }} onClick={() => { downloadText(measurementsCsv(getState()), `spor-olcumler-${todayStr()}.csv`); showToast('✓ Ölçümler CSV indirildi'); }}>Ölçümler CSV</button>
+              <button id="csv-sets" class="big-btn secondary m-0" onClick={() => { downloadText(setsCsv(getState()), `spor-setler-${todayStr()}.csv`); showToast('✓ Setler CSV indirildi'); }}>Setler CSV</button>
+              <button id="csv-measure" class="big-btn secondary m-0" onClick={() => { downloadText(measurementsCsv(getState()), `spor-olcumler-${todayStr()}.csv`); showToast('✓ Ölçümler CSV indirildi'); }}>Ölçümler CSV</button>
             </div>
           </div>
         </div>
 
+        <div class="setting-group danger-zone" role="group" aria-labelledby="dz-title">
+        <div class="setting-group-title" id="dz-title">TEHLİKELİ BÖLGE</div>
         <button class="big-btn danger" onClick={() => {
           const t = todayStr();
           const n = Object.values(getState().checks).filter(c => c.date === t).length;
           if (!n) { showToast('Bugün işaretlenmiş öğe yok'); return; }
           const undo = resetChecks(t);
           showToast(`${n} tik sıfırlandı`, () => { undo(); showToast('Geri alındı'); });
-        }}>🗑 Bugünkü Tikleri Sıfırla</button>
-        <button class="big-btn danger" onClick={async () => {
-          const before = await replaceData(convertLegacy(normalizeLegacy(defaultLegacy())));
-          showToast('Tüm veriler sıfırlandı', () => { replaceData(before); showToast('Geri alındı'); });
-        }}>⚠ Tüm Verileri Sıfırla</button>
+        }}>Bugünkü tikleri sıfırla</button>
+        <button class="big-btn danger with-icon w-full" id="reset-all" onClick={openResetAll}><Icon name="alert" size={16} /> Tüm verileri sıfırla</button>
+        </div>
       </div>
     </div>
   );

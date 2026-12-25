@@ -1,6 +1,8 @@
+import { cvar } from '../../ui/palette';
 import { useStore } from '../../db/store';
-import { scheduleFor, isChecked, pillKey, dayStats } from '../../db/queries';
-import { toggleCheck } from '../../db/actions';
+import { scheduleFor, isChecked, pillKey, dayStats, metaFor, slotFor, hasMorningTemplate } from '../../db/queries';
+import { toggleCheck, setDateSlot } from '../../db/actions';
+import { switchPage } from '../../ui/nav';
 import { timeToMins } from '../../domain/dates';
 import { today, nowTick } from '../../ui/common';
 import { useBox } from '../../ui/signals';
@@ -21,9 +23,10 @@ export function DailyTab({ date }: { date: string }) {
   return (
     <>
       <div class="daily-progress">
-        <div class="dp-top"><div class="dp-val">{st.cDone}/{st.cTotal}</div><div class="dp-lbl">{pct === 100 ? 'Hepsi tamam 🎉' : 'tamamlandı'}</div></div>
-        <div class="dp-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div class="dp-fill" style={{ width: pct + '%' }} /></div>
+        <div class="dp-top"><div class="dp-val">{st.cDone}/{st.cTotal}</div><div class="dp-lbl">{pct === 100 ? 'Hepsi tamam' : 'tamamlandı'}</div></div>
+        <div class="dp-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div class="dp-fill" style={cvar({ w: pct + '%' })} /></div>
       </div>
+      {metaFor(s, date).isTraining && <SlotSwitch date={date} />}
       <div class="timeline">
         {scheduleFor(s, date).map(item => {
           const n = item.pills.length;
@@ -51,5 +54,21 @@ export function DailyTab({ date }: { date: string }) {
         })}
       </div>
     </>
+  );
+}
+
+function SlotSwitch({ date }: { date: string }) {
+  const s = useStore();
+  const slot = slotFor(s, date);
+  const ready = hasMorningTemplate(s);
+  return (
+    <div class="slot-switch" role="group" aria-label="Antrenman saati">
+      <span class="slot-lbl">Antrenman</span>
+      {(['am', 'pm'] as const).map(k => (
+        <button key={k} class={`mini-chip${slot === k ? ' on' : ''}`} aria-pressed={slot === k} data-slot={k}
+          onClick={() => setDateSlot(date, k)}>{k === 'am' ? 'Sabah 07:00' : 'Akşam'}</button>
+      ))}
+      {slot === 'am' && !ready && <button class="link-btn" onClick={() => switchPage('edit')}>Sabah şablonu yok, oluştur</button>}
+    </div>
   );
 }

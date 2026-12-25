@@ -1,3 +1,4 @@
+import { Icon } from './icons';
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
 import { box, useBox } from './signals';
@@ -46,12 +47,12 @@ export function Sheet() {
   return (
     <>
       <div class={`overlay${s.open ? ' open' : ''}`} id="overlay" onClick={closeSheet} />
-      <div class={`sheet${s.open ? ' open' : ''}`} id="sheet" ref={ref} role="dialog" aria-modal="true" aria-labelledby="sheet-title" aria-hidden={!s.open}>
+      <div class={`sheet${s.open ? ' open' : ''}`} id="sheet" ref={ref} role="dialog" aria-modal="true" aria-labelledby="sheet-title" inert={!s.open}>
         <div class="sheet-grab" id="sheet-grab" {...touch}><div class="sheet-handle" /></div>
         <div class="sheet-title" id="sheet-title" {...touch}>{o?.title}</div>
         <div class="sheet-body" id="sheet-body">{o && s.open ? <SheetBody key={s.key} render={o.render} /> : null}</div>
         <div class="sheet-footer">
-          <button class="btn-cancel" onClick={closeSheet} aria-label="Kapat">✕</button>
+          <button class="btn-cancel" onClick={closeSheet} aria-label="Kapat"><Icon name="x" size={20} /></button>
           {o?.onSave && (
             <button class="btn-save" id="sheet-save" onClick={() => { if (o.onSave!() !== false) closeSheet(); }}>
               {o.saveLabel || 'Kaydet'}

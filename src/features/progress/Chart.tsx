@@ -30,7 +30,7 @@ export function LineChart({ points, color, id, avg, fmt = defFmt }: { points: Pt
   let lastX = -99;
   const label = 'rgba(240,240,248,.35)';
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img"
+    <svg viewBox={`0 0 ${W} ${H}`} class="chart-svg" role="img"
       aria-label={`Grafik: ${points.length} kayıt, ${fmt(minV)} ile ${fmt(maxV)} arası`}>
       <defs>
         <linearGradient id={`g_${id}`} x1="0" y1="0" x2="0" y2="1">
@@ -66,12 +66,12 @@ export function LineChart({ points, color, id, avg, fmt = defFmt }: { points: Pt
 }
 
 export function Spark({ values, color }: { values: number[]; color: string }) {
-  if (values.length < 2) return <span style={{ color: 'var(--dim)', fontSize: '11px', fontFamily: "'DM Mono',monospace" }}>──</span>;
+  if (values.length < 2) return <span class="spark-empty">──</span>;
   const W = 48, H = 18;
   const min = Math.min(...values), max = Math.max(...values), r = max - min || 1;
   const pts = values.map((v, i) => [(i / (values.length - 1)) * (W - 2) + 1, H - 2 - ((v - min) / r) * (H - 5)]);
   return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ display: 'block' }} aria-hidden="true">
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} class="spark-svg" aria-hidden="true">
       <path d={'M' + pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L')} fill="none" stroke={color} stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
   );

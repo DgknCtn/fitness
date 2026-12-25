@@ -1,3 +1,4 @@
+import { Icon } from './icons';
 import type { SporDB } from '../db/db';
 import { parseBackup } from '../db/backup';
 import { writeAll, startFresh } from '../db/migrate';
@@ -31,8 +32,8 @@ export function Recovery({ raw, db }: { raw: string; db: SporDB }) {
         <div class="recovery-box">
           <div class="recovery-title" id="recovery-title">Kayıt okunamadı</div>
           <div class="recovery-text">Cihazdaki veri bozuk görünüyor. Hiçbir şey silinmedi: bozuk kaydın bir kopyası cihazda saklandı. Yedeğin varsa içe aktar; yoksa bozuk kaydı indirip saklayabilirsin.</div>
-          <label class="big-btn primary" style={{ display: 'block', textAlign: 'center' }}>⬇ Yedekten içe aktar
-            <input type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={onFile} />
+          <label class="big-btn primary file-btn"><Icon name="download" size={16} /> Yedekten içe aktar
+            <input type="file" class="visually-hidden" accept=".json,application/json" onChange={onFile} />
           </label>
           <button class="big-btn secondary" onClick={download}>Bozuk kaydı indir</button>
           <button class="big-btn danger" onClick={async () => { await startFresh(db); location.reload(); }}>Boş veriyle başla</button>

@@ -1,3 +1,4 @@
+import { Icon } from './icons';
 // Dinlenme sayacı. Bitiş zamanı saklanır: sayfa yenilense ya da ekran kilitlense de doğru süre gösterilir.
 import { useEffect, useState } from 'preact/hooks';
 import { box, useBox } from './signals';
@@ -93,7 +94,7 @@ export function RestTimer() {
         <div class="rt-lbl" id="rt-lbl">{ready ? 'SIRADAKİ SET' : v.label}</div>
       </div>
       <button class="rt-btn" onClick={() => adjustTimer(15)} aria-label="15 saniye artır">+15</button>
-      <button class="rt-btn" style={{ minWidth: '44px' }} onClick={stopTimer} aria-label="Sayacı kapat">✕</button>
+      <button class="rt-btn rt-close" onClick={stopTimer} aria-label="Sayacı kapat"><Icon name="x" size={18} /></button>
     </div>
   );
 }

@@ -3,6 +3,9 @@
 export type TypeKey = 'push' | 'pull' | 'legs' | 'pull2legs' | 'rest';
 export type Equipment = 'machine' | 'cable' | 'dumbbell' | 'barbell' | 'bodyweight';
 export type DayKind = 'train' | 'rest';
+/** Zamanlama şablonu: akşam antrenmanı (train), sabah antrenmanı (train_am), dinlenme */
+export type SchedKind = DayKind | 'train_am';
+export type Slot = 'am' | 'pm';
 
 export interface Exercise {
   id: string;
@@ -78,7 +81,7 @@ export interface Pill { id: string; t: string; c: string }
 
 export interface ScheduleItem {
   id: string;
-  dayKind: DayKind;
+  dayKind: SchedKind;
   time: string;
   title: string;
   pills: Pill[];
@@ -113,6 +116,10 @@ export interface Settings {
   lastBackupAt?: number;
   backupReminderDays?: number;
   notifications?: boolean;
+  /** Haftanın günü → sabah/akşam antrenmanı (yoksa akşam) */
+  slotDays?: Record<number, Slot>;
+  /** Tek güne özel sabah/akşam seçimi */
+  dateSlot?: Record<string, Slot>;
 }
 
 export interface DataV4 {
@@ -150,7 +157,7 @@ export const WORKOUT_TYPE_META: Record<TypeKey, { name: string; color: string; i
 export const TYPE_KEYS = Object.keys(WORKOUT_TYPE_META) as TypeKey[];
 
 export const COLOR_HEX: Record<string, string> = {
-  push: '#ff6b8a', pull: '#6b9fff', legs: '#6bffa0', swim: '#6be8ff', cardio: '#ffb86b',
+  push: '#f08aa0', pull: '#8fb4ff', legs: '#8fe0ae', swim: '#8fdcec', cardio: '#e8b86b',
 };
 
 export const DEFAULT_GYMS: Gym[] = [
