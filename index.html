@@ -61,6 +61,7 @@ input,select,textarea{font-size:16px}
 .set-inp{width:100%;min-width:0;height:44px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Mono',monospace;font-size:17px;text-align:center;outline:none}
 .set-inp::placeholder{color:var(--dim)}
 .set-inp:focus{border-color:rgba(255,107,138,.5)}
+.set-inp.invalid,.f-input.invalid{border-color:var(--push);background:rgba(255,107,138,.12)}
 .set-check{height:44px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);color:var(--muted);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .set-row.done .set-check{background:rgba(168,255,107,.18);border-color:rgba(168,255,107,.45);color:var(--supp)}
 .set-row.done .set-inp{color:var(--supp);border-color:rgba(168,255,107,.2)}
@@ -900,10 +901,19 @@ function recoveryStartFresh() {
 }
 
 // Türkçe klavyede ondalık virgül gelir → nokta
+// Sayı değilse ("abc", "12abc") null döner (H9)
 function num(v) {
-  const n = parseFloat(String(v == null ? '' : v).replace(',', '.'));
-  return isNaN(n) ? null : n;
+  const t = String(v == null ? '' : v).trim().replace(',', '.');
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return null;
+  return parseFloat(t);
 }
+// Aralık denetimli sayı: boşsa '' , geçersizse null, geçerliyse sayı
+function numIn(v, min, max) {
+  if (String(v == null ? '' : v).trim() === '') return '';
+  const n = num(v);
+  return n != null && n >= min && n <= max ? n : null;
+}
+const SET_LIMITS = { kg: [0, 500], reps: [0, 100] };
 
 // Geri alınabilir değişiklik: mutate işlemi yapar ve yalnızca o işlemi geri alan bir fonksiyon döndürür.
 // (Tüm verinin kopyasını geri yüklemek, bildirim ekrandayken girilen setleri de siliyordu: H4)
@@ -999,10 +1009,16 @@ function isExFinished(ex, date) {
   return true;
 }
 
-function setField(date, exId, j, field, val) {
+function setField(date, exId, j, field, el) {
+  const val = typeof el === 'object' ? el.value : el;
+  const [min, max] = SET_LIMITS[field];
+  let n = numIn(val, min, max);
+  if (n !== '' && field === 'reps' && !Number.isInteger(n)) n = null;
+  if (typeof el === 'object') el.classList.toggle('invalid', n === null);
+  if (n === null) return; // sayı olmayan / aralık dışı giriş kaydedilmez (H9)
   const e = ensureLogEntry(exId, date);
   while (e.sets.length <= j) e.sets.push({ kg: '', reps: '', done: false });
-  e.sets[j][field] = String(val).trim().replace(',', '.');
+  e.sets[j][field] = n === '' ? '' : String(n);
   finalizeEntry(exId, e);
   saveData();
 }
@@ -1237,8 +1253,8 @@ function renderWorkoutTab(ctx) {
         const p = prevSets[j] || prevSets[prevSets.length - 1] || {};
         return `<div class="set-row${s.done ? ' done' : ''}">
           <div class="set-lbl">${j + 1}</div>
-          <input class="set-inp" type="text" inputmode="decimal" enterkeyhint="next" placeholder="${escapeHtml(p.kg || 'kg')}" value="${escapeHtml(s.kg || '')}" oninput="setField('${date}','${ex.id}',${j},'kg',this.value)">
-          <input class="set-inp" type="text" inputmode="numeric" enterkeyhint="done" placeholder="${escapeHtml(p.reps || ex.reps || 'tekrar')}" value="${escapeHtml(s.reps || '')}" oninput="setField('${date}','${ex.id}',${j},'reps',this.value)">
+          <input class="set-inp" type="text" inputmode="decimal" enterkeyhint="next" placeholder="${escapeHtml(p.kg || 'kg')}" value="${escapeHtml(s.kg || '')}" oninput="setField('${date}','${ex.id}',${j},'kg',this)">
+          <input class="set-inp" type="text" inputmode="numeric" enterkeyhint="done" placeholder="${escapeHtml(p.reps || ex.reps || 'tekrar')}" value="${escapeHtml(s.reps || '')}" oninput="setField('${date}','${ex.id}',${j},'reps',this)">
           <button class="set-check" onclick="toggleSet('${date}','${ex.id}',${j})" aria-label="Set ${j + 1} tamam">✓</button>
         </div>`;
       }).join('');
@@ -2187,14 +2203,19 @@ function openMeasurementSheet(idx) {
     ${idx!==-1 ? sheetDeleteBtn('Ölçümü Sil', `deleteMeasurement(${idx})`) : ''}`;
 
   document.getElementById('sheet-save').onclick = () => {
-    const kn = num(document.getElementById('m-kilo').value);
-    if (kn == null) { showToast('Kilo gerekli'); return; }
+    const kn = numIn(document.getElementById('m-kilo').value, 20, 400);
+    if (kn === '' || kn === null) { document.getElementById('m-kilo').classList.add('invalid'); showToast('Geçerli bir kilo gir (20–400)'); return; }
     const kilo = String(kn);
     const obj = { id: e.id||uid(), date: document.getElementById('m-date').value||todayStr(), kilo };
+    let bad = null;
     METRICS.filter(m=>m.key!=='kilo').forEach(m=>{
-      const v = num(document.getElementById(`m-${m.key}`).value);
-      if (v != null) obj[m.key] = String(v);
+      const inp = document.getElementById(`m-${m.key}`);
+      const v = numIn(inp.value, 0, 300);
+      inp.classList.toggle('invalid', v === null);
+      if (v === null) bad = bad || m.label;
+      else if (v !== '') obj[m.key] = String(v);
     });
+    if (bad) { showToast(`${bad}: geçerli bir sayı gir`); return; }
     obj.notes = document.getElementById('m-notes').value.trim();
     if (!d.measurements) d.measurements = [];
     if (idx===-1) d.measurements.push(obj);
@@ -2393,8 +2414,8 @@ function deleteMeasurement(idx) {
 
 function saveQuickWeight() {
   const inp = document.getElementById('qw-input');
-  const v = num(inp.value);
-  if (v == null) { showToast('Kilo gir'); return; }
+  const v = numIn(inp.value, 20, 400);
+  if (v === '' || v === null) { showToast('Geçerli bir kilo gir (20–400)'); return; }
   const d = getData();
   const today = todayStr();
   const ex = d.measurements.find(m => m.date === today);
