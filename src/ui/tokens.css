@@ -1,0 +1,73 @@
+/* Tasarım token'ları: renk, boşluk, yazı, köşe. Bileşen stilleri yalnızca bunları kullanır.
+   Tek vurgu rengi (--accent). Push/Pull/Legs renkleri yalnızca etiket ve grafikte. */
+:root {
+  /* zemin ve yüzeyler */
+  --bg: #0b0b0d;
+  --surface-1: #141416;
+  --surface-2: #1c1c1f;
+  --surface-3: #242428;
+  --border: rgba(255, 255, 255, .07);
+  --border-strong: rgba(255, 255, 255, .14);
+
+  /* yazı */
+  --text: #f2efe8;
+  --muted: rgba(242, 239, 232, .62);
+  --dim: rgba(242, 239, 232, .32);
+  --on-accent: #16130b;
+
+  /* tek vurgu: mat altın */
+  --accent: #d6b46a;
+  --accent-a08: rgba(214, 180, 106, .08);
+  --accent-a15: rgba(214, 180, 106, .15);
+  --accent-a30: rgba(214, 180, 106, .30);
+  --accent-a50: rgba(214, 180, 106, .50);
+
+  /* durum renkleri (vurgu değil, anlam taşır) */
+  --ok: #9fcf8a;
+  --ok-a15: rgba(159, 207, 138, .15);
+  --ok-a30: rgba(159, 207, 138, .30);
+  --danger: #ef7a7a;
+  --danger-a10: rgba(239, 122, 122, .10);
+  --danger-a25: rgba(239, 122, 122, .25);
+  --warn: #e8b86b;
+  --info: #8fb4ff;
+  --info-a10: rgba(143, 180, 255, .10);
+  --info-a25: rgba(143, 180, 255, .25);
+
+  /* gün tipi renkleri: yalnızca etiket ve grafik */
+  --push: #f08aa0; --pull: #8fb4ff; --legs: #8fe0ae; --swim: #8fdcec;
+  --cardio: #e8b86b; --supp: #b9e08a; --drug: #e9d28a; --inj: #e8a27a; --food: #8fd0ec;
+  --miss: var(--warn);
+  --tint-cardio: rgba(232, 184, 107, .12); --tint-cardio-line: rgba(232, 184, 107, .32);
+  --tint-drug: rgba(233, 210, 138, .12); --tint-drug-line: rgba(233, 210, 138, .3);
+  --tint-inj: rgba(232, 162, 122, .12); --tint-inj-line: rgba(232, 162, 122, .3);
+  --tint-swim: rgba(143, 220, 236, .12); --tint-food: rgba(143, 208, 236, .12);
+  --scrim: rgba(0, 0, 0, .6);
+  --nav-bg: rgba(11, 11, 13, .96);
+
+  /* yazı */
+  --font-ui: 'Syne', system-ui, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, monospace;
+  --fs-2xs: 12px; --fs-xs: 12px; --fs-sm: 12px; --fs-md: 13px; --fs-base: 14px; --fs-lg: 16px; --fs-xl: 20px; --fs-2xl: 24px;
+
+  /* boşluk (4'ün katları) */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px;
+
+  /* köşe */
+  --r-sm: 8px; --r-md: 10px; --r-lg: 14px; --r-xl: 18px; --r-pill: 999px;
+
+  /* dokunma alanı */
+  --tap: 44px;
+
+  --shadow-pop: 0 10px 30px rgba(0, 0, 0, .5);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* eski adlar (geçiş) */
+  --bg2: var(--surface-1);
+  --bg3: var(--surface-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
