@@ -1,0 +1,24 @@
+{
+  "days": {
+    "0": {"name":"Dinlenme","isTraining":false,"color":"swim"},
+    "1": {"name":"Push","isTraining":true,"color":"push"},
+    "2": {"name":"Pull","isTraining":true,"color":"pull"},
+    "3": {"name":"Legs","isTraining":true,"color":"legs"},
+    "4": {"name":"Dinlenme","isTraining":false,"color":"swim"},
+    "5": {"name":"Dinlenme","isTraining":false,"color":"swim"},
+    "6": {"name":"Pull 2","isTraining":true,"color":"pull"}
+  },
+  "workouts": {
+    "1": [{"id":"o_press","name":"Eski Press","note":"","sets":2,"reps":"6-8","warm":""}],
+    "2": [{"id":"o_row","name":"Eski Row","note":"","sets":2,"reps":"6-8","warm":""}],
+    "3": [{"id":"o_squat","name":"Eski Squat","note":"","sets":2,"reps":"6-8","warm":""}],
+    "6": []
+  },
+  "trainSchedule": [{"id":"ots1","time":"09:00","title":"Eski Öğe","pills":[{"t":"Eski Hap","c":"supp"}]}],
+  "restSchedule": [],
+  "trainMeals": [],
+  "restMeals": [],
+  "macros": {"train":{"kcal":"","protein":"","carb":"","fat":""},"rest":{"kcal":"","protein":"","carb":"","fat":""}},
+  "measurements": [{"date":"2026-10-01","kilo":"82"}],
+  "workoutLogs": {"o_press": [{"date":"2026-10-05","weight":50}]}
+}

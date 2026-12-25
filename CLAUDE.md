@@ -1,0 +1,17 @@
+# Spor Programı
+Tek kullanıcılı, çevrimdışı öncelikli, mobil antrenman takip PWA'sı. Arayüz dili Türkçe.
+Yol haritası: docs/PLAN.md. Yalnızca istenen fazı uygula.
+
+## Kurallar
+- Kullanıcı verisini silen veya şemasını değiştiren her işte önce yedek al, migrasyon testi yaz.
+- `spor_v3` localStorage kaydını silme. Eski yedekler içe aktarılabilir kalmalı.
+- Yayın adresi /fitness/ yolunda kalmalı; manifest id ve scope değişmez.
+- Tarihler yerel saatle YYYY-MM-DD. toISOString() ile gün hesaplama (UTC kayması).
+- Ondalık girişte virgül ve nokta kabul edilir.
+- Kullanıcı metni HTML'e escape edilmeden basılmaz.
+- Dokunma alanı en az 44px, input yazısı en az 16px.
+- Yeni bağımlılık eklemeden önce gerekçesini yaz ve sor.
+- Gerçek kullanıcı verisini, yedek dosyasını veya gizli anahtarı commit etme.
+
+## Bitti demeden önce
+Testleri çalıştır, 390×844 ekran görüntüsüne bak, çevrimdışı açılışı kontrol et.
