@@ -55,6 +55,9 @@ export function convertLegacy(p: Legacy): DataV4 {
     return { id: tk, name: meta.name, color: meta.color, isTraining: meta.isTraining, items };
   });
 
+  // "Super Set → X" notu: X'i ayrı hareket olarak ekle ve ikisini aynı süperset grubuna al
+  templates.forEach(tpl => splitSupersetNotes(tpl.items, name => ensureEx(name, false)));
+
   // Programda olmayan ama kaydı bulunan hareketler → arşiv
   Object.keys(p.workoutLogs).forEach(oldId => {
     if (oldIdToEx.has(oldId)) return;
@@ -139,6 +142,28 @@ export function convertLegacy(p: Legacy): DataV4 {
     exercises: [...exercises.values()], templates, sessions, sets, cardio: [],
     schedule, meals, checks, measurements, settings: [settings],
   };
+}
+
+const SUPERSET_RE = /super\s*-?\s*set\s*(?:→|->|>|:|-)\s*(.+)$/i;
+
+/** Süperset notlarını gerçek harekete çevirir. Deterministik kimlik: <id>_ss */
+export function splitSupersetNotes(items: TemplateItem[], ensureEx: (name: string) => string) {
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const m = it.note?.match(SUPERSET_RE);
+    if (!m || it.supersetGroup) continue;
+    const partner = m[1].trim();
+    const partnerId = ensureEx(partner);
+    it.supersetGroup = it.id;
+    delete it.note;
+    const next = items[i + 1];
+    if (next && next.exerciseId === partnerId) { next.supersetGroup = it.id; continue; }
+    items.splice(i + 1, 0, {
+      id: `${it.id}_ss`, exerciseId: partnerId, sets: it.sets, repMin: it.repMin, repMax: it.repMax,
+      ...(it.targetRir ? { targetRir: it.targetRir } : {}), supersetGroup: it.id,
+    });
+    i++;
+  }
 }
 
 function schedOf(it: Legacy) {

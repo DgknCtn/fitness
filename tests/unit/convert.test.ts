@@ -78,6 +78,16 @@ describe('spor_v3 → v4 dönüşümü', () => {
     expect(countV4(d)).toEqual({ sessions: 1, sets: 1, measurements: 1 });
   });
 
+  it('süperset notu gerçek harekete dönüşür', () => {
+    const d = convertLegacy(normalizeLegacy(load('spor_v3.sample.json')));
+    const pull = d.templates.find(t => t.id === 'pull')!;
+    expect(pull.items.map(i => i.id)).toEqual(['x_row', 'x_ham', 'x_ham_ss']);
+    expect(pull.items[1]).toMatchObject({ supersetGroup: 'x_ham' });
+    expect(pull.items[1].note).toBeUndefined();
+    expect(pull.items[2]).toMatchObject({ supersetGroup: 'x_ham', sets: 2, repMin: 8, repMax: 10 });
+    expect(d.exercises.find(e => e.id === pull.items[2].exerciseId)!.name).toBe('Test Reverse Curl');
+  });
+
   it('varsayılan veri dönüşür', () => {
     const d = convertLegacy(normalizeLegacy(defaultLegacy()));
     expect(d.templates.find(t => t.id === 'legs')!.items).toHaveLength(11);
