@@ -4,20 +4,2216 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Spor">
 <meta name="theme-color" content="#0a0a0f">
-<meta name="description" content="PPL antrenman programı, beslenme ve ölçüm takibi.">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
-<link rel="apple-touch-icon" href="icon-180.png" sizes="180x180">
 <title>Spor Programı</title>
-<style>html,body{background:#0a0a0f;color:#f0f0f8;margin:0}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0a0f; --bg2:#12121a; --bg3:#1a1a26;
+  --border:rgba(255,255,255,0.06);
+  --text:#f0f0f8; --muted:rgba(240,240,248,0.58); --dim:rgba(240,240,248,0.25);
+  --miss:#ffb86b;
+  --push:#ff6b8a; --pull:#6b9fff; --legs:#6bffa0; --swim:#6be8ff;
+  --cardio:#ffb86b; --supp:#a8ff6b; --drug:#ffdd6b; --inj:#ff9f6b; --food:#6bd4ff;
+  --accent:#ff6b8a;
+  --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;width:100%;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;overflow:hidden}
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}
+
+/* iOS: 16px altı input'a odaklanınca zoom yapar */
+input,select,textarea{font-size:16px}
+
+/* HEADER */
+.header{padding:12px 16px 10px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;border-bottom:1px solid var(--border);gap:12px}
+.next-chip{min-width:0;max-width:62%;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:6px 10px;text-align:right}
+.next-chip .next-label{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;letter-spacing:.06em}
+.next-chip .next-text{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* SEGMENT */
+.seg{display:flex;gap:4px;margin:0 16px 8px;padding:4px;background:var(--bg2);border:1px solid var(--border);border-radius:14px;flex-shrink:0}
+.seg-btn{flex:1;min-width:0;padding:9px 4px;border-radius:10px;border:none;background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
+.seg-btn .seg-count{font-family:'DM Mono',monospace;font-size:11px;font-weight:500;opacity:.8}
+.seg-btn.active{background:var(--bg3);color:var(--text);box-shadow:inset 0 0 0 1px rgba(255,107,138,.35)}
+
+/* EXERCISE CARDS */
+.ex-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;margin-bottom:8px;overflow:hidden}
+.ex-card.current{border-color:rgba(255,107,138,.45)}
+.ex-card.finished{opacity:.6}
+.ex-card-head{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
+.ex-card-num{width:26px;height:26px;border-radius:50%;background:var(--bg3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:12px;flex-shrink:0}
+.ex-card.finished .ex-card-num{background:rgba(168,255,107,.15);color:var(--supp);border-color:rgba(168,255,107,.3)}
+.ex-card-title{flex:1;min-width:0}
+.ex-card-name{font-size:15px;font-weight:700;line-height:1.25}
+.ex-card-target{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);margin-top:2px}
+.ex-card-target b{color:var(--supp);font-weight:500}
+.ex-card-note{font-size:12px;color:var(--cardio);margin-top:2px}
+.ex-card-summary{font-family:'DM Mono',monospace;font-size:12px;color:var(--supp);margin-top:2px}
+.ex-card-body{padding:0 14px 12px}
+.set-row{display:grid;grid-template-columns:44px 1fr 1fr 48px;gap:8px;align-items:center;margin-bottom:6px}
+.set-head{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.06em;margin-bottom:4px}
+.set-lbl{font-family:'DM Mono',monospace;font-size:13px;color:var(--muted);text-align:center}
+.set-inp{width:100%;min-width:0;height:44px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Mono',monospace;font-size:17px;text-align:center;outline:none}
+.set-inp::placeholder{color:var(--dim)}
+.set-inp:focus{border-color:rgba(255,107,138,.5)}
+.set-check{height:44px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);color:var(--muted);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.set-row.done .set-check{background:rgba(168,255,107,.18);border-color:rgba(168,255,107,.45);color:var(--supp)}
+.set-row.done .set-inp{color:var(--supp);border-color:rgba(168,255,107,.2)}
+.set-add{width:100%;padding:10px;border-radius:10px;border:1px dashed rgba(255,255,255,.12);background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;margin-top:2px}
+.prev-hint{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:8px}
+
+/* REST TIMER */
+.rest-timer{position:fixed;left:16px;right:16px;bottom:calc(72px + var(--safe-bottom));z-index:80;background:var(--bg3);border:1px solid rgba(107,159,255,.4);border-radius:16px;padding:8px;display:none;align-items:center;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.rest-timer.show{display:flex}
+.rest-timer.ready{border-color:var(--supp)}
+.rt-btn{height:44px;min-width:56px;border-radius:10px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-family:'DM Mono',monospace;font-size:14px;cursor:pointer}
+.rt-mid{flex:1;text-align:center}
+.rt-time{font-family:'DM Mono',monospace;font-size:26px;font-weight:500;line-height:1}
+.rt-lbl{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;letter-spacing:.08em}
+.rest-timer.ready .rt-time{color:var(--supp)}
+
+/* DAILY */
+.daily-progress{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.dp-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.dp-val{font-family:'DM Mono',monospace;font-size:20px;font-weight:500}
+.dp-lbl{font-size:12px;color:var(--muted)}
+.dp-bar{height:6px;background:var(--bg3);border-radius:6px;overflow:hidden}
+.dp-fill{height:100%;background:linear-gradient(90deg,var(--push),var(--pull));border-radius:6px;transition:width .3s}
+.t-count{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);flex-shrink:0;padding-top:1px}
+.t-item.done{opacity:.45}
+.t-item.done .t-count{color:var(--supp)}
+.t-item.missed{border-color:rgba(255,184,107,.35)}
+.t-item.missed::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--miss);border-radius:3px 0 0 3px}
+
+/* MEALS (yeni) */
+.meal-row{display:flex;gap:12px;align-items:flex-start;background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:6px;cursor:pointer}
+.meal-row.done{opacity:.45}
+.check-circle{width:28px;height:28px;border-radius:50%;border:2px solid var(--dim);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:transparent;margin-top:2px}
+.meal-row.done .check-circle{border-color:var(--supp);background:rgba(168,255,107,.15);color:var(--supp)}
+
+/* QUICK WEIGHT */
+.quick-w{display:flex;gap:8px;align-items:center;background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.quick-w .qw-lbl{font-size:13px;font-weight:700;flex:1}
+.quick-w input{width:90px;height:44px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Mono',monospace;font-size:17px;text-align:center;outline:none}
+.quick-w button{height:44px;padding:0 16px;border-radius:10px;border:none;background:var(--supp);color:#0a0a0f;font-family:'Syne',sans-serif;font-weight:700;font-size:14px;cursor:pointer}
+
+/* CHIPS */
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{padding:8px 14px;border-radius:20px;font-size:13px;font-weight:700;cursor:pointer;background:var(--bg2);border:1px solid var(--border);color:var(--muted)}
+.chip.active{background:var(--bg3);color:var(--text)}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:40px;height:40px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:18px;cursor:pointer}
+.stepper span{font-family:'DM Mono',monospace;font-size:15px;min-width:52px;text-align:center}
+.toast-undo{margin-left:12px;background:none;border:none;color:var(--push);font-family:'Syne',sans-serif;font-weight:800;font-size:13px;cursor:pointer;padding:4px}
+.header-left h1{font-size:22px;font-weight:800;letter-spacing:-0.5px;background:linear-gradient(135deg,var(--push),var(--pull));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.date-str{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-top:2px;letter-spacing:.05em}
+.header-right{display:flex;align-items:center;gap:8px}
+.notif-btn{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:8px 12px;color:var(--text);font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.notif-btn.active{border-color:var(--supp);color:var(--supp)}
+
+/* DAY TABS */
+.day-tabs{display:flex;gap:5px;padding:10px 16px;flex-shrink:0}
+.day-tab{flex:1;min-width:0;padding:7px 0;border-radius:14px;font-size:12px;font-weight:700;cursor:pointer;background:var(--bg2);border:1px solid var(--border);color:var(--muted);transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:1px}
+.day-tab .day-name{font-size:11px}.day-tab .day-num{font-size:16px;font-weight:800}.day-tab .day-type{font-size:9px;margin-top:1px;opacity:.85;letter-spacing:.02em}
+.day-tab.active{background:var(--bg3);border-color:var(--accent);color:var(--text)}
+.day-tab.today:not(.active){border-color:rgba(255,107,138,.4)}
+.day-tab.today .day-num::after{content:'';display:block;width:4px;height:4px;border-radius:50%;background:var(--accent);margin:2px auto 0}
+.day-tab.c-push .day-type{color:var(--push)}.day-tab.c-pull .day-type{color:var(--pull)}
+.day-tab.c-legs .day-type{color:var(--legs)}.day-tab.c-swim .day-type{color:var(--swim)}
+.day-tab.c-cardio .day-type{color:var(--cardio)}
+
+/* PROGRESS */
+.progress-bar-wrap{height:2px;background:var(--border);border-radius:2px;margin:0 16px 8px;overflow:hidden;flex-shrink:0}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--push),var(--pull));border-radius:2px;transition:width .4s}
+
+/* TIME BAR */
+.time-bar{padding:8px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.time-now{font-family:'DM Mono',monospace;font-size:28px;font-weight:300;letter-spacing:-1px}
+.next-item{flex:1;background:var(--bg2);border-radius:10px;padding:8px 12px;border:1px solid var(--border)}
+.next-label{font-size:9px;color:var(--muted);font-family:'DM Mono',monospace;letter-spacing:.08em}
+.next-text{font-size:12px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;padding:8px 16px 16px;scrollbar-width:none}
+.content::-webkit-scrollbar{display:none}
+
+/* BADGES */
+.day-header-badge{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.badge{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.03em}
+
+/* TIMELINE */
+.timeline{display:flex;flex-direction:column;gap:4px}
+.t-item{display:flex;gap:10px;align-items:flex-start;padding:12px 12px 12px 14px;border-radius:12px;background:var(--bg2);border:1px solid var(--border);transition:all .15s;position:relative}
+.t-item.now{border-color:var(--accent);background:rgba(255,107,138,.05)}
+.t-item.now::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);border-radius:3px 0 0 3px}
+.t-time{font-family:'DM Mono',monospace;font-size:13px;color:var(--muted);min-width:42px;padding-top:1px}
+.t-body{flex:1;min-width:0}
+.t-title{font-size:15px;font-weight:700;margin-bottom:8px}
+.t-pills{display:flex;flex-wrap:wrap;gap:6px}
+
+/* PILLS */
+.pill{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600;font-family:'DM Mono',monospace;transition:all .15s;user-select:none;display:inline-flex;align-items:center;gap:5px}
+.t-pills .pill{font-size:13px;padding:0 12px;min-height:36px;border-radius:18px;cursor:pointer}
+.t-pills .pill::before{content:'';width:14px;height:14px;border-radius:50%;border:1.5px solid currentColor;opacity:.6;flex-shrink:0;box-sizing:border-box}
+.pill.done{opacity:.45;text-decoration:line-through}
+.t-pills .pill.done::before{content:'✓';border:none;opacity:1;font-size:13px;line-height:14px;text-align:center;text-decoration:none}
+.pill-supp{background:rgba(168,255,107,.12);color:var(--supp)}
+.pill-drug{background:rgba(255,221,107,.12);color:var(--drug)}
+.pill-inj{background:rgba(255,159,107,.12);color:var(--inj);border:1px solid rgba(255,159,107,.3)}
+.pill-food{background:rgba(107,212,255,.12);color:var(--food)}
+.pill-train{background:rgba(255,107,138,.12);color:var(--push)}
+.pill-cardio{background:rgba(255,184,107,.12);color:var(--cardio)}
+.pill-swim{background:rgba(107,232,255,.12);color:var(--swim)}
+
+/* WORKOUT */
+.workout-section{margin-top:12px;background:var(--bg2);border-radius:16px;border:1px solid var(--border);overflow:hidden}
+.workout-header{padding:12px 14px;font-size:11px;font-weight:700;letter-spacing:.08em;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.workout-group{padding:10px 14px;border-bottom:1px solid var(--border)}
+.workout-group:last-child{border-bottom:none}
+.muscle-name{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted);margin-bottom:6px}
+.exercise-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;gap:8px}
+.ex-info{flex:1;min-width:0}
+.ex-name{font-size:13px;font-weight:600}
+.ex-note{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace}
+.ex-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.ex-sets{font-family:'DM Mono',monospace;font-size:10px;text-align:right}
+.ex-sets .warm{color:var(--cardio);display:block}.ex-sets .work{color:var(--supp);display:block}
+.weight-input{background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Mono',monospace;font-size:11px;padding:4px 6px;width:52px;text-align:center;outline:none}
+.weight-input::placeholder{color:var(--dim)}
+.weight-input:focus{border-color:rgba(255,107,138,.4)}
+
+/* MEALS */
+.meal-section{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.meal-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+.meal-time{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted)}
+.meal-title{font-size:12px;font-weight:700;margin:3px 0}
+.meal-body{font-size:11px;color:var(--muted);line-height:1.5}
+.meal-macro{margin-top:5px;font-family:'DM Mono',monospace;font-size:9px;color:var(--supp)}
+.macro-strip{display:flex;gap:6px;margin-top:10px}
+.macro-box{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:8px;text-align:center}
+.macro-val{font-size:16px;font-weight:800;font-family:'DM Mono',monospace}
+.macro-lbl{font-size:9px;color:var(--muted);margin-top:2px}
+
+/* BOTTOM NAV */
+.bottom-nav{display:flex;border-top:1px solid var(--border);flex-shrink:0}
+.nav-btn{flex:1;min-height:58px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;color:var(--muted);font-size:11px;font-weight:600;background:none;border:none;transition:color .15s}
+.nav-btn svg{width:22px;height:22px}
+.nav-btn.active{color:var(--accent)}
+
+/* PAGES */
+.page{display:none;flex-direction:column;flex:1;overflow:hidden}
+.page.active{display:flex}
+
+/* ── DÜZENLE PAGE ── */
+.edit-tabs{display:flex;gap:6px;padding:10px 16px;flex-shrink:0;border-bottom:1px solid var(--border)}
+.edit-tab{flex:1;padding:10px 4px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;background:var(--bg2);border:1px solid var(--border);color:var(--muted);transition:all .2s;text-align:center}
+.edit-tab.active{background:var(--bg3);border-color:var(--accent);color:var(--text)}
+.edit-panel{display:none;flex:1;overflow-y:auto;padding:12px 16px 20px;scrollbar-width:none}
+.edit-panel::-webkit-scrollbar{display:none}
+.edit-panel.active{display:block}
+
+.edit-section{margin-bottom:20px}
+.edit-section-title{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted);margin-bottom:8px}
+
+/* Edit list items */
+.edit-list{display:flex;flex-direction:column;gap:4px}
+.edit-row{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;cursor:pointer}
+.edit-row-actions .icon-btn{width:36px;height:36px}
+.edit-row-main{flex:1;min-width:0}
+.edit-row-time{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:2px}
+.edit-row-title{font-size:14px;font-weight:700}
+.edit-row-pills{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+.edit-row-actions{display:flex;gap:6px;flex-shrink:0}
+.icon-btn{width:40px;height:40px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);color:var(--muted);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.icon-btn:active{opacity:.6}
+.icon-btn.del{color:var(--push);border-color:rgba(255,107,138,.2)}
+
+.add-btn{width:100%;padding:12px;border-radius:12px;border:1px dashed rgba(255,255,255,.12);background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;margin-top:6px;transition:all .2s}
+.add-btn:active{opacity:.6}
+
+/* Day config rows */
+.day-config-row{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:4px}
+.day-config-name{font-size:14px;font-weight:700;flex:1}
+.day-config-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.color-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.toggle-wrap{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.toggle{position:relative;width:36px;height:20px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(--bg3);border-radius:20px;cursor:pointer;transition:.2s;border:1px solid var(--border)}
+.toggle-slider::before{content:'';position:absolute;width:14px;height:14px;left:2px;top:2px;background:var(--muted);border-radius:50%;transition:.2s}
+.toggle input:checked+.toggle-slider{background:rgba(255,107,138,.2);border-color:var(--push)}
+.toggle input:checked+.toggle-slider::before{transform:translateX(16px);background:var(--push)}
+
+/* SETTINGS PAGE */
+.settings-content{flex:1;overflow-y:auto;padding:12px 16px 16px;scrollbar-width:none}
+.settings-content::-webkit-scrollbar{display:none}
+.setting-group{background:var(--bg2);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:12px}
+.setting-group-title{padding:12px 14px 8px;font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--border);gap:12px}
+.setting-label{font-size:14px;font-weight:600}
+.setting-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.setting-val{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted)}
+.big-btn{width:100%;padding:16px;border-radius:14px;border:none;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:8px;transition:opacity .15s}
+.big-btn:active{opacity:.7}
+.big-btn.primary{background:var(--push);color:#0a0a0f}
+.big-btn.secondary{background:var(--bg2);color:var(--text);border:1px solid var(--border)}
+.big-btn.danger{background:rgba(255,107,138,.1);color:var(--push);border:1px solid rgba(255,107,138,.2)}
+
+/* ── BOTTOM SHEET ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:90;opacity:0;pointer-events:none;transition:opacity .25s}
+.overlay.open{opacity:1;pointer-events:all}
+.sheet{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border:1px solid var(--border);border-bottom:none;border-radius:20px 20px 0 0;padding:0 0 calc(20px + var(--safe-bottom));z-index:91;transform:translateY(100%);transition:transform .3s ease;max-height:88vh;max-height:88dvh;display:flex;flex-direction:column}
+.sheet.open{transform:translateY(0)}
+.sheet-grab{padding:10px 0 4px;cursor:grab;touch-action:none;flex-shrink:0}
+.sheet-handle{width:40px;height:5px;background:rgba(255,255,255,.18);border-radius:4px;margin:0 auto}
+.sheet-title{font-size:16px;font-weight:800;touch-action:none;padding:12px 16px 10px;border-bottom:1px solid var(--border);flex-shrink:0}
+.sheet-body{flex:1;overflow-y:auto;padding:14px 16px;scrollbar-width:none}
+.sheet-body::-webkit-scrollbar{display:none}
+.sheet-footer{padding:10px 16px 0;flex-shrink:0;display:flex;gap:8px}
+
+/* Form inputs */
+.f-label{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);margin-bottom:5px;margin-top:12px;display:block}
+.f-label:first-child{margin-top:0}
+.f-input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'Syne',sans-serif;font-size:16px;padding:11px 12px;outline:none;transition:border-color .15s}
+.f-input:focus{border-color:rgba(255,107,138,.4)}
+.f-input::placeholder{color:var(--dim)}
+.f-input.mono{font-family:'DM Mono',monospace}
+.f-textarea{resize:none;height:80px;line-height:1.5}
+.f-row{display:flex;gap:8px}
+.f-row .f-input{flex:1}
+
+/* Pill editor */
+.pills-editor{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.pill-editor-row{display:flex;gap:6px;align-items:center}
+.pill-type-sel{background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Mono',monospace;font-size:16px;padding:8px 6px;outline:none;flex-shrink:0;width:118px}
+.pill-text-inp{flex:1;min-width:0;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Mono',monospace;font-size:16px;padding:8px;outline:none}
+.pill-text-inp:focus{border-color:rgba(255,107,138,.3)}
+.pill-del-btn{width:38px;height:38px;border-radius:6px;border:1px solid rgba(255,107,138,.2);background:rgba(255,107,138,.08);color:var(--push);font-size:14px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+
+/* Color picker */
+.color-picker{display:flex;gap:8px;margin-top:6px}
+.color-opt{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .15s}
+.color-opt.selected{border-color:white;transform:scale(1.15)}
+
+/* Save/Cancel */
+.btn-save{flex:1;padding:14px;border-radius:12px;border:none;background:var(--push);color:#0a0a0f;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer}
+.btn-cancel{padding:14px 20px;border-radius:12px;border:1px solid var(--border);background:var(--bg3);color:var(--muted);font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer}
+
+/* ── ÖLÇÜM PAGE ── */
+.track-content{flex:1;overflow-y:auto;padding:12px 16px 16px;scrollbar-width:none}
+.track-content::-webkit-scrollbar{display:none}
+
+.stat-strip{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:14px}
+.stat-card.accent{border-color:rgba(255,107,138,.25);background:rgba(255,107,138,.05)}
+.stat-val{font-family:'DM Mono',monospace;font-size:28px;font-weight:300;letter-spacing:-1px}
+.stat-lbl{font-size:10px;color:var(--muted);margin-top:3px;font-family:'DM Mono',monospace}
+.stat-delta{font-size:12px;font-weight:700;margin-top:4px}
+.stat-delta.up{color:var(--push)}.stat-delta.down{color:var(--legs)}.stat-delta.same{color:var(--muted)}
+
+.metric-tabs{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.metric-tabs::-webkit-scrollbar{display:none}
+.metric-tab{flex-shrink:0;padding:8px 14px;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;background:var(--bg2);border:1px solid var(--border);color:var(--muted);transition:all .2s;font-family:'DM Mono',monospace}
+.metric-tab.active{background:var(--bg3);color:var(--text)}
+
+.chart-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:14px}
+.chart-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.chart-title{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+.chart-range{font-family:'DM Mono',monospace;font-size:10px;color:var(--dim)}
+.chart-empty{text-align:center;padding:32px 0;color:var(--dim);font-size:12px}
+
+.history-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.history-title{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted)}
+
+.measure-entry{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:6px}
+.measure-entry-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.measure-date{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)}
+.measure-weight{font-size:22px;font-weight:800;font-family:'DM Mono',monospace;line-height:1}
+.measure-weight-lbl{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace}
+.measure-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.measure-tag{font-size:10px;font-family:'DM Mono',monospace;color:var(--muted);background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:2px 8px}
+
+/* EXERCISE PROGRESS ACCORDION */
+.ex-acc{margin-bottom:6px}
+.ex-acc-head{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:11px 12px;cursor:pointer;user-select:none}
+.ex-acc-caret{font-size:10px;color:var(--muted);width:10px}
+.ex-acc-title{flex:1;font-size:11px;font-weight:700;letter-spacing:.08em}
+.ex-acc-count{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:1px 7px}
+.ex-acc-body{padding:4px 0 2px}
+.ex-item{border-bottom:1px solid var(--border)}
+.ex-item:last-child{border-bottom:none}
+.ex-item-head{display:flex;align-items:center;gap:8px;padding:9px 6px;cursor:pointer}
+.ex-item-name{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex-item-sub{font-size:10px;color:var(--dim);font-family:'DM Mono',monospace}
+.ex-item-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.ex-item-last{font-family:'DM Mono',monospace;font-size:13px;font-weight:600}
+.ex-item-delta{font-family:'DM Mono',monospace;font-size:11px;min-width:36px;text-align:right}
+.ex-item-spark{width:48px;display:flex;align-items:center;opacity:.85}
+.ex-item-detail{padding:6px 6px 12px}
+
+/* TOAST */
+.toast{position:fixed;bottom:calc(84px + var(--safe-bottom));left:50%;transform:translateX(-50%) translateY(20px);background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:10px 18px;font-size:13px;font-weight:600;opacity:0;transition:all .3s;white-space:nowrap;z-index:999;pointer-events:none;display:flex;align-items:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.show.has-undo{pointer-events:auto}
+
+/* TYPE PICKER */
+.day-header-badge{gap:6px}
+.badge:active{opacity:.7}
+</style>
 </head>
 <body>
-<div id="app"><div class="date-str" id="date-str" style="padding:20px;font-family:monospace">YÜKLENİYOR...</div></div>
-<script type="module" src="/src/main.tsx"></script>
+<div class="app">
+
+<!-- ── BUGÜN ── -->
+<div class="page active" id="page-home">
+  <div class="header">
+    <div class="header-left">
+      <h1>SPOR</h1>
+      <div class="date-str" id="date-str">YÜKLENİYOR...</div>
+    </div>
+    <div class="next-chip">
+      <div class="next-label"><span id="time-now">00:00</span> · SIRADAKİ</div>
+      <div class="next-text" id="next-text">—</div>
+    </div>
+  </div>
+  <div class="day-tabs" id="day-tabs"></div>
+  <div class="seg" id="home-seg">
+    <button class="seg-btn" data-tab="workout" onclick="setHomeTab('workout')">Antrenman<span class="seg-count" id="seg-c-workout"></span></button>
+    <button class="seg-btn" data-tab="daily" onclick="setHomeTab('daily')">Günlük<span class="seg-count" id="seg-c-daily"></span></button>
+    <button class="seg-btn" data-tab="food" onclick="setHomeTab('food')">Beslenme<span class="seg-count" id="seg-c-food"></span></button>
+  </div>
+  <div class="content" id="day-content"></div>
+</div>
+
+<!-- ── DÜZENLE ── -->
+<div class="page" id="page-edit">
+  <div class="header">
+    <div class="header-left">
+      <h1>DÜZENLE</h1>
+      <div class="date-str">PROGRAM AYARLARI</div>
+    </div>
+  </div>
+  <div class="edit-tabs">
+    <div class="edit-tab active" onclick="switchEditTab('program')">📅 PROGRAM</div>
+    <div class="edit-tab" onclick="switchEditTab('schedule')">⏰ ZAMANLAMA</div>
+    <div class="edit-tab" onclick="switchEditTab('beslenme')">🥗 BESLENME</div>
+  </div>
+
+  <!-- PROGRAM tab -->
+  <div class="edit-panel active" id="epanel-program">
+    <div class="edit-section">
+      <div class="edit-section-title">HAFTALIK PLAN · varsayılan gün tipleri</div>
+      <div id="day-config-list"></div>
+    </div>
+    <div class="edit-section">
+      <div class="edit-section-title" id="workout-edit-title">EGZERSİZLER</div>
+      <div class="chips" id="workout-day-tabs"></div>
+      <div class="edit-list" id="workout-exercise-list"></div>
+      <button class="add-btn" onclick="openAddExercise()">+ Egzersiz Ekle</button>
+    </div>
+  </div>
+
+  <!-- ZAMANLAMA tab -->
+  <div class="edit-panel" id="epanel-schedule">
+    <div class="edit-section">
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <div class="edit-tab active" id="sched-tab-train" style="flex:1" onclick="switchSchedTab('train')">🏋 Antrenman Günü</div>
+        <div class="edit-tab" id="sched-tab-rest" style="flex:1" onclick="switchSchedTab('rest')">😴 Dinlenme Günü</div>
+      </div>
+      <div class="edit-list" id="schedule-edit-list"></div>
+      <button class="add-btn" onclick="openAddScheduleItem()">+ Öğe Ekle</button>
+    </div>
+  </div>
+
+  <!-- BESLENME tab -->
+  <div class="edit-panel" id="epanel-beslenme">
+    <div class="edit-section">
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <div class="edit-tab active" id="meal-tab-train" style="flex:1" onclick="switchMealTab('train')">🏋 Antrenman</div>
+        <div class="edit-tab" id="meal-tab-rest" style="flex:1" onclick="switchMealTab('rest')">😴 Dinlenme</div>
+      </div>
+      <div class="edit-list" id="meal-edit-list"></div>
+      <button class="add-btn" onclick="openAddMeal()">+ Öğün Ekle</button>
+    </div>
+    <div class="edit-section">
+      <div class="edit-section-title">MAKRO HEDEFLER</div>
+      <div id="macro-edit"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ÖLÇÜM ── -->
+<div class="page" id="page-track">
+  <div class="header">
+    <div class="header-left"><h1>ÖLÇÜM</h1><div class="date-str" id="track-date-str">İLERLEME TAKİBİ</div></div>
+    <div class="header-right">
+      <button class="notif-btn" onclick="openAddMeasurement()" style="color:var(--supp);border-color:rgba(168,255,107,.3)">+ Ekle</button>
+    </div>
+  </div>
+  <div class="track-content">
+    <div class="quick-w">
+      <div class="qw-lbl">Bugünkü kilo</div>
+      <input id="qw-input" type="text" inputmode="decimal" placeholder="kg">
+      <button onclick="saveQuickWeight()">Kaydet</button>
+    </div>
+    <div class="stat-strip" id="stat-strip"></div>
+    <div class="metric-tabs" id="metric-tabs"></div>
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div class="chart-title" id="chart-title">KİLO</div>
+        <div class="chart-range" id="chart-range"></div>
+      </div>
+      <div id="chart-area"></div>
+    </div>
+    <div class="history-header" style="margin-top:6px">
+      <div class="history-title">KAYITLAR</div>
+    </div>
+    <div id="measure-history"></div>
+
+    <div class="history-header" style="margin-top:18px">
+      <div class="history-title">EGZERSİZ İLERLEMESİ</div>
+    </div>
+    <div id="ex-selector"></div>
+  </div>
+</div>
+
+<!-- ── AYARLAR ── -->
+<div class="page" id="page-settings">
+  <div class="header">
+    <div class="header-left"><h1>AYARLAR</h1><div class="date-str">UYGULAMA AYARLARI</div></div>
+  </div>
+  <div class="settings-content">
+    <div class="setting-group">
+      <div class="setting-group-title">BİLDİRİMLER</div>
+      <div class="setting-row">
+        <div><div class="setting-label">Push Bildirimleri</div><div class="setting-sub">Program hatırlatıcıları</div></div>
+        <button class="notif-btn" id="notif-btn2" onclick="requestNotifications()">Aç</button>
+      </div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-group-title">ANTRENMAN</div>
+      <div class="setting-row">
+        <div><div class="setting-label">Dinlenme süresi</div><div class="setting-sub">Set tamamlanınca sayaç başlar</div></div>
+        <div class="stepper">
+          <button onclick="changeRestSec(-15)">−</button>
+          <span id="rest-sec-val">1:30</span>
+          <button onclick="changeRestSec(15)">+</button>
+        </div>
+      </div>
+    </div>
+    <button class="big-btn secondary" onclick="showToast('Safari → Paylaş → Giriş Ekranına Ekle')">📱 Ana Ekrana Ekle</button>
+
+    <div class="setting-group">
+      <div class="setting-group-title">VERİ AKTARIMI</div>
+      <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:8px">
+        <div class="setting-sub" style="font-size:12px;color:var(--muted)">
+          Verilerini telefon ↔ bilgisayar arasında taşımak için kullan.
+        </div>
+        <button class="big-btn primary" style="margin-bottom:0" onclick="exportData()">⬆ Veriyi Dışa Aktar</button>
+        <label class="big-btn secondary" style="margin-bottom:0;text-align:center;cursor:pointer">
+          ⬇ Veriyi İçe Aktar
+          <input type="file" accept=".json" style="display:none" onchange="importData(event)">
+        </label>
+      </div>
+    </div>
+
+    <button class="big-btn danger" onclick="confirmResetProgress()">🗑 Bugünkü Tikleri Sıfırla</button>
+    <button class="big-btn danger" onclick="confirmResetAll()">⚠ Tüm Verileri Sıfırla</button>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" id="nav-home" onclick="switchPage('home')">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    BUGÜN
+  </button>
+  <button class="nav-btn" id="nav-track" onclick="switchPage('track')">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    ÖLÇÜM
+  </button>
+  <button class="nav-btn" id="nav-edit" onclick="switchPage('edit')">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+    DÜZENLE
+  </button>
+  <button class="nav-btn" id="nav-settings" onclick="switchPage('settings')">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    AYARLAR
+  </button>
+</div>
+</div>
+
+<!-- SHEET -->
+<div class="overlay" id="overlay" onclick="closeSheet()"></div>
+<div class="rest-timer" id="rest-timer">
+  <button class="rt-btn" onclick="adjustTimer(-15)">−15</button>
+  <div class="rt-mid"><div class="rt-time" id="rt-time">1:30</div><div class="rt-lbl" id="rt-lbl">DİNLENME</div></div>
+  <button class="rt-btn" onclick="adjustTimer(15)">+15</button>
+  <button class="rt-btn" style="min-width:44px" onclick="stopTimer()">✕</button>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="sheet-grab" id="sheet-grab"><div class="sheet-handle"></div></div>
+  <div class="sheet-title" id="sheet-title">Düzenle</div>
+  <div class="sheet-body" id="sheet-body"></div>
+  <div class="sheet-footer">
+    <button class="btn-cancel" onclick="closeSheet()">✕</button>
+    <button class="btn-save" id="sheet-save">Kaydet</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── DEFAULTS ────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'spor_v3';
+const DAYS_TR = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+const MONTHS_TR = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const PILL_TYPES = [
+  {c:'supp',  label:'Supplement'},
+  {c:'food',  label:'Yemek'},
+  {c:'train', label:'Antrenman'},
+  {c:'cardio',label:'Cardio'},
+  {c:'swim',  label:'Yüzme'},
+  {c:'drug',  label:'İlaç'},
+  {c:'inj',   label:'Enjeksiyon'},
+];
+const COLOR_OPTS = ['push','pull','legs','swim','cardio'];
+const COLOR_HEX  = {push:'#ff6b8a',pull:'#6b9fff',legs:'#6bffa0',swim:'#6be8ff',cardio:'#ffb86b'};
+const WORKOUT_TYPE_META = {
+  push:      { name:'Push',          color:'push', isTraining:true  },
+  pull:      { name:'Pull',          color:'pull', isTraining:true  },
+  legs:      { name:'Legs + Push 2', color:'legs', isTraining:true  },
+  pull2legs: { name:'Pull 2 + Legs', color:'pull', isTraining:true  },
+  rest:      { name:'Dinlenme',      color:'swim', isTraining:false },
+};
+
+function uid() { return Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+
+// Kullanıcı verisini innerHTML'e basmadan önce XSS'e karşı escape et
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function defaultData() {
+  return {
+    days: {
+      0:{name:'Dinlenme',      isTraining:false, color:'swim', typeKey:'rest'     },
+      1:{name:'Push',          isTraining:true,  color:'push', typeKey:'push'     },
+      2:{name:'Pull',          isTraining:true,  color:'pull', typeKey:'pull'     },
+      3:{name:'Legs + Push 2', isTraining:true,  color:'legs', typeKey:'legs'     },
+      4:{name:'Dinlenme',      isTraining:false, color:'swim', typeKey:'rest'     },
+      5:{name:'Dinlenme',      isTraining:false, color:'swim', typeKey:'rest'     },
+      6:{name:'Pull 2 + Legs', isTraining:true,  color:'pull', typeKey:'pull2legs'},
+    },
+    dateWorkoutType: {},
+    trainSchedule: [
+      {id:uid(), time:'07:30', title:'Sabah Supplement', pills:[{t:'Vitamin C',c:'supp'},{t:'Omega-3',c:'supp'},{t:'Kreatin',c:'supp'}]},
+      {id:uid(), time:'08:00', title:'Kahvaltı',         pills:[{t:'Kahvaltı',c:'food'}]},
+      {id:uid(), time:'12:30', title:'Öğle',             pills:[{t:'Öğle Yemeği',c:'food'}]},
+      {id:uid(), time:'16:00', title:'Pre-Workout',      pills:[{t:'Pre-Workout',c:'supp'},{t:'Kreatin',c:'supp'}]},
+      {id:uid(), time:'17:00', title:'🏋 Antrenman',     pills:[{t:'{GÜN}',c:'train'}]},
+      {id:uid(), time:'18:30', title:'🚴 Cardio',        pills:[{t:'20–25 dk',c:'cardio'}]},
+      {id:uid(), time:'19:00', title:'Post-Workout',     pills:[{t:'Whey Protein',c:'supp'},{t:'Muz',c:'food'}]},
+      {id:uid(), time:'20:00', title:'Akşam Yemeği',     pills:[{t:'Akşam Yemeği',c:'food'}]},
+      {id:uid(), time:'23:00', title:'Uyku Öncesi',      pills:[{t:'Magnesium',c:'supp'}]},
+    ],
+    restSchedule: [
+      {id:uid(), time:'08:00', title:'Kahvaltı',     pills:[{t:'Kahvaltı',c:'food'},{t:'Vitamin C',c:'supp'},{t:'Omega-3',c:'supp'}]},
+      {id:uid(), time:'12:30', title:'Öğle',         pills:[{t:'Öğle Yemeği',c:'food'}]},
+      {id:uid(), time:'15:00', title:'Ara Öğün',     pills:[{t:'Ara Öğün',c:'food'}]},
+      {id:uid(), time:'19:30', title:'Akşam Yemeği', pills:[{t:'Akşam Yemeği',c:'food'}]},
+      {id:uid(), time:'23:00', title:'Uyku Öncesi',  pills:[{t:'Magnesium',c:'supp'}]},
+    ],
+    workoutTypes: {
+      push:[
+        {id:'p1_1', name:'Plate Loaded Chest Press',       note:'',                              sets:2, reps:'5-6',  warm:'Rir1'},
+        {id:'p1_2', name:'Smith Machine Low Incline Press',note:'',                              sets:2, reps:'5-6',  warm:'Rir1'},
+        {id:'p1_3', name:'Chest Fly Machine',              note:'',                              sets:1, reps:'6-8',  warm:'Failure'},
+        {id:'p1_4', name:'Shoulder Press Machine',         note:'',                              sets:2, reps:'6-8',  warm:'Rir1'},
+        {id:'p1_5', name:'Lateral Raise',                  note:'',                              sets:3, reps:'8-10', warm:'Failure'},
+        {id:'p1_6', name:'Triceps Pushdown',               note:'',                              sets:2, reps:'6-8',  warm:'Failure'},
+        {id:'p1_7', name:'Overhead Rope Extension',        note:'',                              sets:2, reps:'8-10', warm:'Failure'},
+      ],
+      pull:[
+        {id:'pu1_1', name:'Lat Pulldown',               note:'',                                 sets:2, reps:'6-8',  warm:'Rir1-Failure'},
+        {id:'pu1_2', name:'Plate Loaded Wide Grip Row', note:'',                                 sets:3, reps:'6-8',  warm:'Rir1-Failure'},
+        {id:'pu1_3', name:'Cable Row',                  note:'',                                 sets:1, reps:'8-10', warm:'Failure'},
+        {id:'pu1_4', name:'Incline Dumbbell Curl',      note:'',                                 sets:2, reps:'6-8',  warm:'Failure'},
+        {id:'pu1_5', name:'Cable Curl',                 note:'',                                 sets:2, reps:'6-8',  warm:'Failure'},
+        {id:'pu1_6', name:'Hammer Curl',                note:'Super Set → Reverse Barbell Curl', sets:2, reps:'8-10', warm:'Failure'},
+      ],
+      legs:[
+        {id:'l1_1', name:'Leg Press',                      note:'— LEGS —',                     sets:2, reps:'6-8',  warm:'Rir1-2'},
+        {id:'l1_2', name:'Smith Machine Squat',            note:'',                              sets:2, reps:'6-8',  warm:'Rir1-2'},
+        {id:'l1_3', name:'Leg Extension',                  note:'',                              sets:2, reps:'8-10', warm:'Failure'},
+        {id:'l1_4', name:'Seated Leg Curl',                note:'',                              sets:3, reps:'8-10', warm:'Rir1'},
+        {id:'p2_1', name:'Shoulder Press Machine',         note:'— PUSH 2 —',                   sets:2, reps:'6-8',  warm:'Rir1'},
+        {id:'p2_2', name:'Lateral Raise',                  note:'',                              sets:3, reps:'8-10', warm:'Failure'},
+        {id:'p2_3', name:'Smith Machine Low Incline Press',note:'',                              sets:2, reps:'5-6',  warm:'Rir1'},
+        {id:'p2_4', name:'Chest Fly Machine',              note:'',                              sets:2, reps:'6-8',  warm:'Failure'},
+        {id:'p2_5', name:'Cable Rear Delt Fly',            note:'',                              sets:2, reps:'8-10', warm:'Failure'},
+        {id:'p2_6', name:'Triceps Pushdown',               note:'',                              sets:2, reps:'6-8',  warm:'Failure'},
+        {id:'p2_7', name:'Overhead Rope Extension',        note:'',                              sets:2, reps:'8-10', warm:'Failure'},
+      ],
+      pull2legs:[
+        {id:'pu2_1', name:'Plate Loaded Wide Grip Row', note:'',                                 sets:3, reps:'6-8',  warm:'Rir1-Failure'},
+        {id:'pu2_2', name:'Lat Pulldown',               note:'',                                 sets:3, reps:'6-8',  warm:'Rir1-Failure'},
+        {id:'pu2_3', name:'Romanian Deadlift',          note:'',                                 sets:2, reps:'5-6',  warm:'Rir1-2'},
+        {id:'pu2_4', name:'Cable Curl',                 note:'',                                 sets:2, reps:'6-8',  warm:'Failure'},
+        {id:'pu2_5', name:'Hammer Curl',                note:'Super Set → Reverse Barbell Curl', sets:2, reps:'8-10', warm:'Failure'},
+        {id:'pu2_6', name:'Leg Extension',              note:'',                                 sets:2, reps:'6-8',  warm:'Failure'},
+        {id:'pu2_7', name:'Seated Leg Curl',            note:'',                                 sets:1, reps:'8-10', warm:'Failure'},
+      ],
+      rest:[],
+    },
+    trainMeals: [
+      {id:uid(), time:'08:00', title:'Kahvaltı',    body:'5 yumurta beyazı + 1 tam\n60g yulaf\n1 muz',  macro:'~480 kcal | P:40g'},
+      {id:uid(), time:'12:30', title:'Öğle',        body:'200g tavuk göğsü\n150g pirinç\nSalata',       macro:'~520 kcal | P:55g'},
+      {id:uid(), time:'16:00', title:'Pre-Workout', body:'60g rice cream\n1 muz',                        macro:'~300 kcal | K:65g'},
+      {id:uid(), time:'19:00', title:'Post-Workout',body:'40g whey protein\n1 muz',                      macro:'~250 kcal | P:38g'},
+      {id:uid(), time:'20:00', title:'Akşam',       body:'200g et / balık\n200g patates\nSebze',         macro:'~550 kcal | P:50g'},
+      {id:uid(), time:'23:00', title:'Gece',        body:'200g süzme peynir',                            macro:'~180 kcal | P:28g'},
+    ],
+    restMeals: [
+      {id:uid(), time:'08:00', title:'Kahvaltı', body:'4 yumurta + 1 tam\n60g yulaf\n1 muz',    macro:'~420 kcal | P:35g'},
+      {id:uid(), time:'12:30', title:'Öğle',     body:'200g tavuk\n100g pirinç\nSalata',         macro:'~430 kcal | P:52g'},
+      {id:uid(), time:'15:00', title:'Ara Öğün', body:'200g süzme peynir\nBadem',                macro:'~260 kcal | P:30g'},
+      {id:uid(), time:'19:30', title:'Akşam',    body:'200g balık / tavuk\nBol sebze\nPatates',  macro:'~420 kcal | P:48g'},
+      {id:uid(), time:'23:00', title:'Gece',     body:'150g Yunan yoğurdu',                      macro:'~130 kcal | P:18g'},
+    ],
+    macros: {
+      train:{kcal:'~2500',protein:'~200g',carb:'~250g',fat:'<70g'},
+      rest: {kcal:'~2000',protein:'~180g',carb:'~200g',fat:'<60g'},
+    },
+    measurements: [],
+    workoutLogs: {},
+  };
+}
+
+// ─── DATA LAYER ───────────────────────────────────────────────────────────────
+let D = null;
+function getData() {
+  if (D) return D;
+  try { D = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultData(); }
+  catch { D = defaultData(); }
+  // Migration: old format keyed workouts by day-of-week number
+  if (D.workouts && !D.workoutTypes) {
+    D.workoutTypes = {
+      push:      D.workouts[1] || [],
+      pull:      D.workouts[2] || [],
+      legs:      D.workouts[3] || [],
+      pull2legs: D.workouts[6] || [],
+      rest:      [],
+    };
+    D.dateWorkoutType = {};
+    const typeKeyMap = {0:'rest',1:'push',2:'pull',3:'legs',4:'rest',5:'rest',6:'pull2legs'};
+    Object.entries(typeKeyMap).forEach(([dow,tk]) => { if (D.days[dow]) D.days[dow].typeKey = tk; });
+    delete D.workouts;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(D));
+  }
+  if (!D.dateWorkoutType) D.dateWorkoutType = {};
+  if (!D.workoutTypes)    D.workoutTypes = { push:[], pull:[], legs:[], pull2legs:[], rest:[] };
+  if (!D.workoutLogs)     D.workoutLogs = {};
+  if (!D.measurements)    D.measurements = [];
+  if (!D.settings)        D.settings = { restSec: 90 };
+  // Migration: tik durumları ayrı localStorage anahtarlarındaydı (pill_<tarih>_<id>_<i>)
+  // → D.checks içine taşı, böylece dışa/içe aktarmaya dahil olur. weight_* artık kullanılmıyor.
+  if (!D.checks) {
+    D.checks = {};
+    const stale = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      const m = k && k.match(/^pill_(\d{4}-\d{2}-\d{2})_(.+)$/);
+      if (m) {
+        if (localStorage.getItem(k) === '1') (D.checks[m[1]] = D.checks[m[1]] || {})[m[2]] = 1;
+        stale.push(k);
+      } else if (k && k.startsWith('weight_')) stale.push(k);
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(D));
+    stale.forEach(k => localStorage.removeItem(k));
+  }
+  return D;
+}
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(getData())); }
+
+// Türkçe klavyede ondalık virgül gelir → nokta
+function num(v) {
+  const n = parseFloat(String(v == null ? '' : v).replace(',', '.'));
+  return isNaN(n) ? null : n;
+}
+
+// Geri alınabilir değişiklik: tüm veriyi anlık kopyala, değiştir, toast'ta "Geri al" sun
+function withUndo(msg, mutate) {
+  const snap = JSON.stringify(getData());
+  mutate(getData());
+  saveData();
+  refreshAll();
+  showToast(msg, () => { D = JSON.parse(snap); saveData(); refreshAll(); showToast('Geri alındı'); });
+}
+
+function toDateStr(date) {
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+}
+
+function getTypeKeyForDate(dateStr) {
+  const d = getData();
+  if (d.dateWorkoutType && d.dateWorkoutType[dateStr]) return d.dateWorkoutType[dateStr];
+  const dow = new Date(dateStr + 'T12:00:00').getDay();
+  return (d.days[dow] && d.days[dow].typeKey) || 'rest';
+}
+
+// ─── TİKLER (checks) ─────────────────────────────────────────────────────────
+function isChecked(date, k) { const c = getData().checks[date]; return !!(c && c[k]); }
+function toggleCheck(date, k) {
+  const d = getData();
+  const c = d.checks[date] = d.checks[date] || {};
+  if (c[k]) delete c[k]; else c[k] = 1;
+  if (!Object.keys(c).length) delete d.checks[date];
+  saveData();
+}
+
+// ─── SET BAZLI ANTRENMAN KAYDI ───────────────────────────────────────────────
+// workoutLogs[exId] = [{date, weight, sets:[{kg,reps,done}]}]
+// weight = o günün en ağır seti (Ölçüm grafikleri bunu kullanır)
+function findEx(exId) {
+  for (const exs of Object.values(getData().workoutTypes)) {
+    const ex = (exs || []).find(e => e.id === exId);
+    if (ex) return ex;
+  }
+  return null;
+}
+function entrySets(e) {
+  if (!e) return [];
+  if (Array.isArray(e.sets) && e.sets.length) return e.sets;
+  return e.weight != null ? [{ kg: String(e.weight), reps: '', done: true }] : [];
+}
+function getLogEntry(exId, date) { return (getData().workoutLogs[exId] || []).find(e => e.date === date); }
+function ensureLogEntry(exId, date) {
+  const d = getData();
+  const arr = d.workoutLogs[exId] = d.workoutLogs[exId] || [];
+  let e = arr.find(x => x.date === date);
+  if (!e) { e = { date, weight: null, sets: [] }; arr.push(e); arr.sort((a, b) => a.date.localeCompare(b.date)); }
+  if (!Array.isArray(e.sets) || !e.sets.length) e.sets = entrySets(e).map(s => ({ ...s }));
+  return e;
+}
+function finalizeEntry(exId, e) {
+  const kgs = e.sets.map(s => num(s.kg)).filter(n => n != null);
+  e.weight = kgs.length ? Math.max(...kgs) : null;
+  if (e.sets.every(s => !s.done && !s.kg && !s.reps)) {
+    const arr = getData().workoutLogs[exId];
+    arr.splice(arr.indexOf(e), 1);
+    if (!arr.length) delete getData().workoutLogs[exId];
+  }
+}
+function idsForName(name) {
+  const key = name.toLowerCase().trim(), ids = [];
+  Object.values(getData().workoutTypes).forEach(exs => (exs || []).forEach(ex => {
+    if (ex.name.toLowerCase().trim() === key && !ids.includes(ex.id)) ids.push(ex.id);
+  }));
+  return ids;
+}
+// Aynı isimli hareketin bu tarihten önceki son kaydı (Push ve Legs günündeki Lateral Raise ortak)
+function getPrevEntry(ex, date) {
+  let best = null;
+  idsForName(ex.name).forEach(id => (getData().workoutLogs[id] || []).forEach(e => {
+    if (e.date < date && entrySets(e).some(s => s.kg || s.reps) && (!best || e.date > best.date)) best = e;
+  }));
+  return best;
+}
+function exTargetSets(ex) { return Math.max(1, parseInt(ex.sets) || 1); }
+function isExFinished(ex, date) {
+  const sets = entrySets(getLogEntry(ex.id, date));
+  const n = Math.max(exTargetSets(ex), sets.length);
+  for (let j = 0; j < n; j++) if (!sets[j] || !sets[j].done) return false;
+  return true;
+}
+
+function setField(date, exId, j, field, val) {
+  const e = ensureLogEntry(exId, date);
+  while (e.sets.length <= j) e.sets.push({ kg: '', reps: '', done: false });
+  e.sets[j][field] = String(val).trim().replace(',', '.');
+  finalizeEntry(exId, e);
+  saveData();
+}
+
+function toggleSet(date, exId, j) {
+  const ex = findEx(exId);
+  if (!ex) return;
+  const wasFinished = isExFinished(ex, date);
+  const e = ensureLogEntry(exId, date);
+  while (e.sets.length <= j) e.sets.push({ kg: '', reps: '', done: false });
+  const s = e.sets[j];
+  if (!s.done) {
+    // Boş bırakılan alanları geçen seferin değerleriyle doldur → tek dokunuşla "aynısı"
+    const ps = entrySets(getPrevEntry(ex, date));
+    const p = ps[j] || ps[ps.length - 1] || {};
+    if (!s.kg && p.kg) s.kg = String(p.kg);
+    if (!s.reps && p.reps) s.reps = String(p.reps);
+    s.done = true;
+    startTimer();
+    if (navigator.vibrate) navigator.vibrate(15);
+  } else {
+    s.done = false;
+  }
+  finalizeEntry(exId, e);
+  saveData();
+  renderHome();
+  if (!wasFinished && isExFinished(ex, date)) {
+    const cur = document.querySelector('#day-content .ex-card.current');
+    if (cur) cur.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function addSet(date, exId) {
+  const ex = findEx(exId);
+  const e = ensureLogEntry(exId, date);
+  const n = Math.max(exTargetSets(ex), e.sets.length);
+  while (e.sets.length < n + 1) e.sets.push({ kg: '', reps: '', done: false });
+  saveData();
+  renderHome();
+}
+
+const expandedEx = new Set();
+function toggleExCard(key) {
+  if (expandedEx.has(key)) expandedEx.delete(key); else expandedEx.add(key);
+  renderHome();
+}
+
+// ─── DİNLENME SAYACI ─────────────────────────────────────────────────────────
+let timerEnd = 0, timerInt = null, audioCtx = null, timerHideT = null;
+function fmtSec(s) { return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+function startTimer() {
+  const sec = (getData().settings && getData().settings.restSec) || 90;
+  timerEnd = Date.now() + sec * 1000;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch {}
+  runTimer();
+}
+function runTimer() {
+  const el = document.getElementById('rest-timer');
+  clearTimeout(timerHideT);
+  el.classList.add('show'); el.classList.remove('ready');
+  clearInterval(timerInt);
+  timerInt = setInterval(tickTimer, 250);
+  tickTimer();
+}
+function tickTimer() {
+  const left = Math.ceil((timerEnd - Date.now()) / 1000);
+  const el = document.getElementById('rest-timer');
+  if (left <= 0) {
+    clearInterval(timerInt);
+    el.classList.add('ready');
+    document.getElementById('rt-time').textContent = 'HAZIR';
+    document.getElementById('rt-lbl').textContent = 'SIRADAKİ SET';
+    beep();
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    timerHideT = setTimeout(stopTimer, 5000);
+    return;
+  }
+  document.getElementById('rt-time').textContent = fmtSec(left);
+  document.getElementById('rt-lbl').textContent = 'DİNLENME';
+}
+function adjustTimer(delta) {
+  timerEnd = Math.max(Date.now(), timerEnd) + delta * 1000;
+  if (timerEnd <= Date.now()) { stopTimer(); return; }
+  runTimer();
+}
+function stopTimer() {
+  clearInterval(timerInt); clearTimeout(timerHideT);
+  document.getElementById('rest-timer').classList.remove('show', 'ready');
+}
+function beep() {
+  if (!audioCtx) return;
+  try {
+    [0, 0.25].forEach(t => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(0.25, audioCtx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + t + 0.18);
+      o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.2);
+    });
+  } catch {}
+}
+function changeRestSec(delta) {
+  const d = getData();
+  d.settings.restSec = Math.min(600, Math.max(15, (d.settings.restSec || 90) + delta));
+  saveData();
+  document.getElementById('rest-sec-val').textContent = fmtSec(d.settings.restSec);
+}
+
+// ─── RENDER BUGÜN ────────────────────────────────────────────────────────────
+let selectedDow = -1;
+let selectedDate = '';
+let homeTab = null; // 'workout' | 'daily' | 'food' — oturum boyunca hatırlanır
+const TYPE_SHORT = { push:'PUSH', pull:'PULL', legs:'LEGS', pull2legs:'PL+L', rest:'DİNL' };
+
+function getScheduleForDate(dateStr) {
+  const d = getData();
+  const typeKey = getTypeKeyForDate(dateStr);
+  const meta = WORKOUT_TYPE_META[typeKey] || WORKOUT_TYPE_META.rest;
+  const items = meta.isTraining ? d.trainSchedule : d.restSchedule;
+  return items.map(item => ({
+    ...item,
+    pills: item.pills.map(p => ({ ...p, t: p.t === '{GÜN}' ? meta.name : p.t }))
+  }));
+}
+
+function getDayCtx(date) {
+  const d = getData();
+  const typeKey = getTypeKeyForDate(date);
+  const meta = WORKOUT_TYPE_META[typeKey] || WORKOUT_TYPE_META.rest;
+  return {
+    d, date, typeKey, meta,
+    exs: meta.isTraining ? (d.workoutTypes[typeKey] || []) : [],
+    schedule: getScheduleForDate(date),
+    meals: meta.isTraining ? d.trainMeals : d.restMeals,
+    macros: meta.isTraining ? d.macros.train : d.macros.rest,
+  };
+}
+
+function dayStats(ctx) {
+  let wDone = 0, wTotal = 0;
+  ctx.exs.forEach(ex => {
+    const sets = entrySets(getLogEntry(ex.id, ctx.date));
+    wTotal += Math.max(exTargetSets(ex), sets.length);
+    wDone += sets.filter(s => s.done).length;
+  });
+  let cDone = 0, cTotal = 0;
+  ctx.schedule.forEach(item => item.pills.forEach((p, pi) => { cTotal++; if (isChecked(ctx.date, `${item.id}_${pi}`)) cDone++; }));
+  const fDone = ctx.meals.filter(m => isChecked(ctx.date, `meal_${m.id}`)).length;
+  return { wDone, wTotal, cDone, cTotal, fDone, fTotal: ctx.meals.length };
+}
+
+function renderDay(dow, dateStr) {
+  selectedDate = dateStr || toDateStr(new Date());
+  selectedDow = new Date(selectedDate + 'T12:00:00').getDay();
+  if (homeTab === null) {
+    const ctx = getDayCtx(selectedDate);
+    const s = dayStats(ctx);
+    homeTab = (ctx.meta.isTraining && s.wDone < s.wTotal) ? 'workout' : 'daily';
+  }
+  renderHome();
+  document.querySelectorAll('#day-tabs .day-tab').forEach(tab =>
+    tab.classList.toggle('active', tab.dataset.date === selectedDate));
+  updateNextItem();
+}
+
+function setHomeTab(tab) {
+  homeTab = tab;
+  renderHome();
+  document.getElementById('day-content').scrollTop = 0;
+}
+
+function renderHome() {
+  const ctx = getDayCtx(selectedDate);
+  const st = dayStats(ctx);
+  document.querySelectorAll('#home-seg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === homeTab));
+  document.getElementById('seg-c-workout').textContent = ctx.meta.isTraining ? `${st.wDone}/${st.wTotal}` : 'dinlenme';
+  document.getElementById('seg-c-daily').textContent = `${st.cDone}/${st.cTotal}`;
+  document.getElementById('seg-c-food').textContent = `${st.fDone}/${st.fTotal}`;
+  const el = document.getElementById('day-content');
+  const top = el.scrollTop;
+  el.innerHTML = dayBar(ctx) + (
+    homeTab === 'workout' ? renderWorkoutTab(ctx) :
+    homeTab === 'food'    ? renderFoodTab(ctx) :
+                            renderDailyTab(ctx, st));
+  el.scrollTop = top;
+}
+
+function dayBar(ctx) {
+  const c = COLOR_HEX[ctx.meta.color] || '#ffffff';
+  const isOverridden = !!ctx.d.dateWorkoutType[ctx.date];
+  const reset = isOverridden
+    ? `<span class="badge" style="background:rgba(255,221,107,.12);color:var(--drug);cursor:pointer;padding:7px 12px" onclick="resetDayOverride('${ctx.date}')">× varsayılana dön</span>` : '';
+  return `<div class="day-header-badge">
+    <span class="badge" style="background:${c}1f;color:${c};cursor:pointer;padding:7px 14px;font-size:13px" onclick="openTypePicker('${ctx.date}')">${escapeHtml(ctx.meta.name)} ▾</span>${reset}
+  </div>`;
+}
+
+function renderWorkoutTab(ctx) {
+  const { date, meta, exs } = ctx;
+  if (!meta.isTraining) {
+    return `<div class="workout-section" style="margin-top:0"><div class="workout-group" style="color:var(--muted);font-size:14px;padding:20px 16px;line-height:1.6">
+      Bu gün dinlenme günü 😴<br>Antrenman yapacaksan yukarıdaki rozetten gün tipini değiştir.</div></div>`;
+  }
+  if (!exs.length) {
+    return `<div class="workout-section" style="margin-top:0"><div class="workout-group" style="color:var(--muted);font-size:14px;padding:20px 16px">
+      Henüz egzersiz eklenmedi. <span style="color:var(--push);cursor:pointer" onclick="switchPage('edit')">Düzenle →</span></div></div>`;
+  }
+  let currentFound = false;
+  return exs.map((ex, i) => {
+    const e = getLogEntry(ex.id, date);
+    const sets = entrySets(e);
+    const n = Math.max(exTargetSets(ex), sets.length);
+    const prev = getPrevEntry(ex, date);
+    const prevSets = entrySets(prev);
+    const finished = isExFinished(ex, date);
+    const isCurrent = !finished && !currentFound;
+    if (isCurrent) currentFound = true;
+    const key = `${date}|${ex.id}`;
+    const open = !finished || expandedEx.has(key);
+    const summary = sets.filter(s => s.done).map(s => `${s.kg || '–'}×${s.reps || '–'}`).join(' · ');
+
+    let body = '';
+    if (open) {
+      const prevHint = prevSets.length
+        ? `<div class="prev-hint">Geçen sefer (${fmtDate(prev.date)}): ${escapeHtml(prevSets.map(s => s.reps ? `${s.kg}×${s.reps}` : `${s.kg} kg`).join(' · '))}</div>`
+        : `<div class="prev-hint">İlk kayıt — kg ve tekrarı gir, ✓ ile seti bitir.</div>`;
+      const rows = Array.from({ length: n }, (_, j) => {
+        const s = sets[j] || {};
+        const p = prevSets[j] || prevSets[prevSets.length - 1] || {};
+        return `<div class="set-row${s.done ? ' done' : ''}">
+          <div class="set-lbl">${j + 1}</div>
+          <input class="set-inp" type="text" inputmode="decimal" enterkeyhint="next" placeholder="${escapeHtml(p.kg || 'kg')}" value="${escapeHtml(s.kg || '')}" oninput="setField('${date}','${ex.id}',${j},'kg',this.value)">
+          <input class="set-inp" type="text" inputmode="numeric" enterkeyhint="done" placeholder="${escapeHtml(p.reps || ex.reps || 'tekrar')}" value="${escapeHtml(s.reps || '')}" oninput="setField('${date}','${ex.id}',${j},'reps',this.value)">
+          <button class="set-check" onclick="toggleSet('${date}','${ex.id}',${j})" aria-label="Set ${j + 1} tamam">✓</button>
+        </div>`;
+      }).join('');
+      body = `<div class="ex-card-body">${prevHint}
+        <div class="set-row set-head"><div style="text-align:center">SET</div><div style="text-align:center">KG</div><div style="text-align:center">TEKRAR</div><div></div></div>
+        ${rows}
+        <button class="set-add" onclick="addSet('${date}','${ex.id}')">+ Set ekle</button>
+      </div>`;
+    }
+    return `<div class="ex-card${isCurrent ? ' current' : ''}${finished && !open ? ' finished' : ''}">
+      <div class="ex-card-head" onclick="toggleExCard('${key}')">
+        <div class="ex-card-num">${finished ? '✓' : i + 1}</div>
+        <div class="ex-card-title">
+          <div class="ex-card-name">${escapeHtml(ex.name)}</div>
+          <div class="ex-card-target"><b>${escapeHtml(ex.sets || 3)} × ${escapeHtml(ex.reps || '8–12')}</b>${ex.warm ? ` · ${escapeHtml(ex.warm)}` : ''}</div>
+          ${ex.note ? `<div class="ex-card-note">${escapeHtml(ex.note)}</div>` : ''}
+          ${finished && !open ? `<div class="ex-card-summary">${escapeHtml(summary)}</div>` : ''}
+        </div>
+      </div>${body}
+    </div>`;
+  }).join('');
+}
+
+function renderDailyTab(ctx, st) {
+  const { date, schedule } = ctx;
+  const today = toDateStr(new Date());
+  const isToday = date === today, isPast = date < today;
+  const now = new Date();
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+  const pct = st.cTotal ? Math.round(st.cDone / st.cTotal * 100) : 0;
+  const rows = schedule.map(item => {
+    const n = item.pills.length;
+    const dn = item.pills.filter((p, pi) => isChecked(date, `${item.id}_${pi}`)).length;
+    const mins = timeToMins(item.time);
+    const allDone = n > 0 && dn === n;
+    let cls = '';
+    if (allDone) cls = 'done';
+    else if (n > 0 && (isPast || (isToday && mins < nowMins - 30))) cls = 'missed';
+    else if (isToday && Math.abs(mins - nowMins) <= 30) cls = 'now';
+    const pillsHTML = item.pills.map((p, pi) => {
+      const k = `${item.id}_${pi}`;
+      return `<span class="pill pill-${p.c}${isChecked(date, k) ? ' done' : ''}" onclick="onCheckTap('${date}','${k}')">${escapeHtml(p.t)}</span>`;
+    }).join('');
+    return `<div class="t-item ${cls}">
+      <div class="t-time">${escapeHtml(item.time)}</div>
+      <div class="t-body"><div class="t-title">${escapeHtml(item.title)}</div><div class="t-pills">${pillsHTML}</div></div>
+      ${n ? `<div class="t-count">${dn}/${n}</div>` : ''}
+    </div>`;
+  }).join('');
+  return `<div class="daily-progress">
+      <div class="dp-top"><div class="dp-val">${st.cDone}/${st.cTotal}</div><div class="dp-lbl">${pct === 100 ? 'Hepsi tamam 🎉' : 'tamamlandı'}</div></div>
+      <div class="dp-bar"><div class="dp-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div class="timeline">${rows}</div>`;
+}
+
+function renderFoodTab(ctx) {
+  const { date, meals, macros } = ctx;
+  const mealsHTML = meals.map(m => {
+    const k = `meal_${m.id}`;
+    return `<div class="meal-row${isChecked(date, k) ? ' done' : ''}" onclick="onCheckTap('${date}','${k}')">
+      <div class="check-circle">✓</div>
+      <div style="flex:1;min-width:0">
+        <div class="meal-time">${escapeHtml(m.time)}</div>
+        <div class="meal-title" style="font-size:15px">${escapeHtml(m.title)}</div>
+        <div class="meal-body" style="font-size:13px">${escapeHtml(m.body).replace(/\n/g, '<br>')}</div>
+        ${m.macro ? `<div class="meal-macro" style="font-size:11px">${escapeHtml(m.macro)}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="macro-strip" style="margin:0 0 10px">
+      <div class="macro-box"><div class="macro-val" style="color:var(--drug)">${escapeHtml(macros.kcal)}</div><div class="macro-lbl">kcal</div></div>
+      <div class="macro-box"><div class="macro-val" style="color:var(--supp)">${escapeHtml(macros.protein)}</div><div class="macro-lbl">protein</div></div>
+      <div class="macro-box"><div class="macro-val" style="color:var(--pull)">${escapeHtml(macros.carb)}</div><div class="macro-lbl">karb</div></div>
+      <div class="macro-box"><div class="macro-val" style="color:var(--muted)">${escapeHtml(macros.fat)}</div><div class="macro-lbl">yağ</div></div>
+    </div>${mealsHTML}`;
+}
+
+function onCheckTap(date, k) {
+  toggleCheck(date, k);
+  if (navigator.vibrate) navigator.vibrate(10);
+  renderHome();
+}
+
+function timeToMins(t) { const [h,m]=String(t).split(':').map(Number); return (h||0)*60+(m||0); }
+
+function renderTabs() {
+  const now = new Date();
+  const todayDow = now.getDay();
+  const todayDateStr = toDateStr(now);
+
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - (todayDow === 0 ? 6 : todayDow - 1));
+
+  const container = document.getElementById('day-tabs');
+  container.innerHTML = '';
+  for(let i=0;i<7;i++) {
+    const date = new Date(monday);
+    date.setDate(monday.getDate() + i);
+    const dow = date.getDay();
+    const dateStr = toDateStr(date);
+    const typeKey = getTypeKeyForDate(dateStr);
+    const meta = WORKOUT_TYPE_META[typeKey] || WORKOUT_TYPE_META.rest;
+    const isToday = dateStr === todayDateStr;
+    const tab = document.createElement('div');
+    tab.className = `day-tab c-${meta.color} ${isToday?'today':''} ${dateStr===selectedDate?'active':''}`;
+    tab.dataset.date = dateStr;
+    tab.dataset.dow = dow;
+    tab.innerHTML = `<span class="day-name">${DAYS_TR[dow]}</span><span class="day-num">${date.getDate()}</span><span class="day-type">${TYPE_SHORT[typeKey] || meta.name.slice(0,4).toUpperCase()}</span>`;
+    tab.onclick = ()=>renderDay(dow, dateStr);
+    container.appendChild(tab);
+  }
+}
+
+function updateNextItem() {
+  const now = new Date();
+  const todayDateStr = toDateStr(now);
+  const isToday = selectedDate === todayDateStr;
+  const sched = getScheduleForDate(selectedDate || todayDateStr);
+  const el = document.getElementById('next-text');
+  if(isToday) {
+    const nowMins = now.getHours()*60+now.getMinutes();
+    const next = sched.find(s=>timeToMins(s.time)>nowMins);
+    el.textContent = next?`${next.time} ${next.title}`:'Bugün bitti 🎉';
+  } else {
+    const first = sched[0];
+    el.textContent = first?`${first.time} ${first.title}`:'—';
+  }
+}
+
+// ─── TİP SEÇİCİ ──────────────────────────────────────────────────────────────
+function openTypePicker(dateStr) {
+  const d = getData();
+  const dow = new Date(dateStr + 'T12:00:00').getDay();
+  const currentTypeKey = getTypeKeyForDate(dateStr);
+  const defaultTypeKey = (d.days[dow] && d.days[dow].typeKey) || 'rest';
+
+  document.getElementById('sheet-title').textContent = 'Antrenman Tipini Seç';
+  document.getElementById('sheet-body').innerHTML = Object.entries(WORKOUT_TYPE_META).map(([key, meta]) => {
+    const isActive  = key === currentTypeKey;
+    const isDefault = key === defaultTypeKey;
+    const c = COLOR_HEX[meta.color] || '#fff';
+    return `<div class="edit-row" onclick="setDayType('${dateStr}','${key}')" style="cursor:pointer;margin-bottom:4px${isActive?`;border-color:${c}`:''}" >
+      <div class="color-dot" style="background:${c}"></div>
+      <div style="flex:1">
+        <div class="edit-row-title" style="${isActive?`color:${c}`:''}">
+          ${meta.name}${isDefault?' <span style="font-size:10px;color:var(--muted);font-weight:400">(varsayılan)</span>':''}
+        </div>
+        <div class="edit-row-time">${meta.isTraining?'Antrenman günü':'Dinlenme günü'}</div>
+      </div>
+      ${isActive?`<div style="color:${c};font-size:18px;font-weight:700">✓</div>`:''}
+    </div>`;
+  }).join('');
+  document.getElementById('sheet-save').style.display = 'none';
+  openSheet();
+}
+
+function setDayType(dateStr, typeKey) {
+  const d = getData();
+  const dow = new Date(dateStr + 'T12:00:00').getDay();
+  const defaultTypeKey = (d.days[dow] && d.days[dow].typeKey) || 'rest';
+  if (typeKey === defaultTypeKey) {
+    delete d.dateWorkoutType[dateStr];
+  } else {
+    d.dateWorkoutType[dateStr] = typeKey;
+  }
+  saveData();
+  closeSheet();
+  renderTabs();
+  renderDay(new Date(dateStr + 'T12:00:00').getDay(), dateStr);
+  showToast(`✓ ${WORKOUT_TYPE_META[typeKey].name} seçildi`);
+}
+
+function resetDayOverride(dateStr) {
+  const d = getData();
+  delete d.dateWorkoutType[dateStr];
+  saveData();
+  renderTabs();
+  renderDay(new Date(dateStr + 'T12:00:00').getDay(), dateStr);
+  showToast('Varsayılana döndürüldü');
+}
+
+// ─── CLOCK ────────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('time-now').textContent =
+    `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  document.getElementById('date-str').textContent =
+    `${now.getDate()} ${MONTHS_TR[now.getMonth()]} ${now.getFullYear()} — ${DAYS_TR[now.getDay()]}`;
+  // Gece yarısı geçtiyse hafta şeridini ve seçili günü bugüne taşı
+  const today = toDateStr(now);
+  if (lastClockDay && lastClockDay !== today) {
+    if (selectedDate === lastClockDay) selectedDate = today;
+    renderTabs(); renderDay(null, selectedDate);
+  }
+  lastClockDay = today;
+  updateNextItem();
+}
+let lastClockDay = '';
+
+// ─── DÜZENLE PAGE ─────────────────────────────────────────────────────────────
+let activeEditTab = 'program';
+let activeSchedTab = 'train';
+let activeMealTab  = 'train';
+let activeWorkoutType = 'push';
+const DOW_ORDER = [1,2,3,4,5,6,0];
+const DAYS_LONG = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+
+function switchEditTab(tab) {
+  activeEditTab = tab;
+  document.querySelectorAll('.edit-tabs .edit-tab').forEach(el =>
+    el.classList.toggle('active', el.getAttribute('onclick').includes(`'${tab}'`)));
+  document.querySelectorAll('.edit-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`epanel-${tab}`).classList.add('active');
+  if(tab==='program') renderDayConfig();
+  if(tab==='schedule') renderScheduleEdit();
+  if(tab==='beslenme') renderMealEdit();
+}
+
+// Sheet içinde "Sil" butonu (düzenleme modunda)
+function sheetDeleteBtn(label, call) {
+  return `<button class="big-btn danger" style="margin:22px 0 0" onclick="${call}">🗑 ${label}</button>`;
+}
+
+// ── Haftalık plan (varsayılan gün tipleri) ──
+function renderDayConfig() {
+  const d = getData();
+  document.getElementById('day-config-list').innerHTML = DOW_ORDER.map(dow => {
+    const tk = (d.days[dow] && d.days[dow].typeKey) || 'rest';
+    const meta = WORKOUT_TYPE_META[tk] || WORKOUT_TYPE_META.rest;
+    const c = COLOR_HEX[meta.color] || '#fff';
+    return `<div class="day-config-row" style="cursor:pointer" onclick="openDefaultTypePicker(${dow})">
+      <div class="day-config-name">${DAYS_LONG[dow]}</div>
+      <span class="badge" style="background:${c}1f;color:${c};padding:6px 12px">${escapeHtml(meta.name)} ▾</span>
+    </div>`;
+  }).join('');
+  renderWorkoutDayTabs();
+}
+
+function typeListHTML(currentKey, onPick) {
+  return Object.entries(WORKOUT_TYPE_META).map(([key, meta]) => {
+    const isActive = key === currentKey;
+    const c = COLOR_HEX[meta.color] || '#fff';
+    return `<div class="edit-row" onclick="${onPick(key)}" style="margin-bottom:6px;min-height:56px${isActive?`;border-color:${c}`:''}">
+      <div class="color-dot" style="background:${c}"></div>
+      <div style="flex:1">
+        <div class="edit-row-title" style="${isActive?`color:${c}`:''}">${escapeHtml(meta.name)}</div>
+        <div class="edit-row-time">${meta.isTraining?'Antrenman günü':'Dinlenme günü'}</div>
+      </div>
+      ${isActive?`<div style="color:${c};font-size:18px;font-weight:700">✓</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function openDefaultTypePicker(dow) {
+  const d = getData();
+  const cur = (d.days[dow] && d.days[dow].typeKey) || 'rest';
+  document.getElementById('sheet-title').textContent = `${DAYS_LONG[dow]} — varsayılan tip`;
+  document.getElementById('sheet-body').innerHTML =
+    `<div class="edit-row-time" style="margin-bottom:10px">Her hafta bu gün otomatik olarak bu tip gelir. Tek bir günü değiştirmek için Bugün ekranındaki rozete dokun.</div>`
+    + typeListHTML(cur, key => `setDefaultType(${dow},'${key}')`);
+  document.getElementById('sheet-save').style.display = 'none';
+  openSheet();
+}
+
+function setDefaultType(dow, key) {
+  const d = getData();
+  const meta = WORKOUT_TYPE_META[key];
+  d.days[dow] = { ...(d.days[dow] || {}), typeKey: key, name: meta.name, color: meta.color, isTraining: meta.isTraining };
+  saveData(); closeSheet(); refreshAll();
+  showToast(`✓ ${DAYS_LONG[dow]}: ${meta.name}`);
+}
+
+// ── Egzersizler ──
+function renderWorkoutDayTabs() {
+  const container = document.getElementById('workout-day-tabs');
+  container.innerHTML = Object.entries(WORKOUT_TYPE_META).filter(([,meta])=>meta.isTraining).map(([key, meta]) => {
+    const c = COLOR_HEX[meta.color];
+    const act = key === activeWorkoutType;
+    return `<div class="chip${act?' active':''}" style="${act?`border-color:${c};color:${c}`:''}" onclick="selectWorkoutType('${key}')">${escapeHtml(meta.name)}</div>`;
+  }).join('');
+  renderExerciseList();
+}
+function selectWorkoutType(key) { activeWorkoutType = key; renderWorkoutDayTabs(); }
+
+function renderExerciseList() {
+  const d = getData();
+  const meta = WORKOUT_TYPE_META[activeWorkoutType];
+  document.getElementById('workout-edit-title').textContent = `${meta.name.toUpperCase()} EGZERSİZLERİ · düzenlemek için dokun`;
+  if(!d.workoutTypes[activeWorkoutType]) d.workoutTypes[activeWorkoutType]=[];
+  const exs = d.workoutTypes[activeWorkoutType];
+  const list = document.getElementById('workout-exercise-list');
+  if(!exs.length){
+    list.innerHTML=`<div style="padding:16px;color:var(--muted);font-size:13px;text-align:center">Henüz egzersiz yok. Aşağıdan ekle.</div>`;
+    return;
+  }
+  list.innerHTML = exs.map((ex,i)=>`
+    <div class="edit-row" onclick="openEditExercise(${i})">
+      <div class="edit-row-main">
+        <div class="edit-row-title">${escapeHtml(ex.name)}</div>
+        <div class="edit-row-time">${escapeHtml(ex.sets||3)} × ${escapeHtml(ex.reps||'8–12')}${ex.warm?` · ${escapeHtml(ex.warm)}`:''}${ex.note?` · ${escapeHtml(ex.note)}`:''}</div>
+      </div>
+      <div class="edit-row-actions" onclick="event.stopPropagation()">
+        <button class="icon-btn" ${i===0?'disabled style="opacity:.25"':''} onclick="moveExercise(${i},-1)" aria-label="Yukarı">▲</button>
+        <button class="icon-btn" ${i===exs.length-1?'disabled style="opacity:.25"':''} onclick="moveExercise(${i},1)" aria-label="Aşağı">▼</button>
+      </div>
+    </div>`).join('');
+}
+
+function moveExercise(i, dir) {
+  const arr = getData().workoutTypes[activeWorkoutType];
+  const j = i + dir;
+  if (j < 0 || j >= arr.length) return;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+  saveData(); renderExerciseList(); renderHome();
+}
+
+function openEditExercise(idx) {
+  const d = getData();
+  const ex = (d.workoutTypes[activeWorkoutType]||[])[idx]||{};
+  document.getElementById('sheet-title').textContent = idx===-1?'Egzersiz Ekle':'Egzersiz Düzenle';
+  document.getElementById('sheet-body').innerHTML = `
+    <label class="f-label">Egzersiz Adı</label>
+    <input class="f-input" id="ex-name" value="${escapeHtml(ex.name||'')}" placeholder="Bench Press, Squat...">
+    <div class="f-row">
+      <div style="flex:1"><label class="f-label">Set</label>
+        <input class="f-input mono" id="ex-sets" type="text" inputmode="numeric" value="${escapeHtml(ex.sets||3)}"></div>
+      <div style="flex:1"><label class="f-label">Tekrar</label>
+        <input class="f-input mono" id="ex-reps" value="${escapeHtml(ex.reps||'8-12')}" placeholder="8-12"></div>
+    </div>
+    <label class="f-label">Yoğunluk (RIR / Failure)</label>
+    <input class="f-input mono" id="ex-warm" value="${escapeHtml(ex.warm||'')}" placeholder="Rir1, Failure, Rir1-2...">
+    <label class="f-label">Not</label>
+    <input class="f-input" id="ex-note" value="${escapeHtml(ex.note||'')}" placeholder="Super set, ekipman...">
+    ${idx!==-1 ? sheetDeleteBtn('Egzersizi Sil', `deleteExercise(${idx})`) : ''}`;
+  document.getElementById('sheet-save').onclick = ()=>{
+    const name = document.getElementById('ex-name').value.trim();
+    if(!name){ showToast('Egzersiz adı gerekli'); return; }
+    if(!d.workoutTypes[activeWorkoutType]) d.workoutTypes[activeWorkoutType]=[];
+    const obj = {
+      id: ex.id||uid(), name,
+      note: document.getElementById('ex-note').value.trim(),
+      sets: parseInt(document.getElementById('ex-sets').value)||3,
+      reps: document.getElementById('ex-reps').value.trim()||'8-12',
+      warm: document.getElementById('ex-warm').value.trim(),
+    };
+    if(idx===-1) d.workoutTypes[activeWorkoutType].push(obj);
+    else d.workoutTypes[activeWorkoutType][idx]=obj;
+    saveData(); closeSheet(); refreshAll();
+    showToast('✓ Kaydedildi');
+  };
+  openSheet();
+}
+
+function openAddExercise() { openEditExercise(-1); }
+function deleteExercise(idx) {
+  closeSheet();
+  const type = activeWorkoutType;
+  withUndo('Egzersiz silindi', d => d.workoutTypes[type].splice(idx, 1));
+}
+
+// ── Schedule Edit ──
+function switchSchedTab(type) {
+  activeSchedTab = type;
+  document.getElementById('sched-tab-train').classList.toggle('active',type==='train');
+  document.getElementById('sched-tab-rest').classList.toggle('active',type==='rest');
+  renderScheduleEdit();
+}
+
+function renderScheduleEdit() {
+  const d = getData();
+  const items = activeSchedTab==='train' ? d.trainSchedule : d.restSchedule;
+  const list = document.getElementById('schedule-edit-list');
+  list.innerHTML = items.map((item,i)=>{
+    const pillsHTML = item.pills.map(p=>`<span class="pill pill-${p.c}">${escapeHtml(p.t)}</span>`).join('');
+    return `<div class="edit-row" onclick="openEditScheduleItem(${i})">
+      <div class="edit-row-main">
+        <div class="edit-row-time">${escapeHtml(item.time)}</div>
+        <div class="edit-row-title">${escapeHtml(item.title)}</div>
+        <div class="edit-row-pills">${pillsHTML}</div>
+      </div>
+      <div style="color:var(--dim);font-size:18px">›</div>
+    </div>`;
+  }).join('');
+}
+
+function pillTypeOptions(selected) {
+  return PILL_TYPES.map(pt=>`<option value="${pt.c}" ${pt.c===selected?'selected':''}>${pt.label}</option>`).join('');
+}
+
+function openEditScheduleItem(idx) {
+  const d = getData();
+  const arr = activeSchedTab==='train' ? d.trainSchedule : d.restSchedule;
+  const item = idx===-1 ? {time:'12:00',title:'',pills:[]} : arr[idx];
+  document.getElementById('sheet-title').textContent = idx===-1?'Öğe Ekle':'Öğeyi Düzenle';
+  const pillRows = item.pills.map((p,pi)=>`
+    <div class="pill-editor-row" data-pi="${pi}">
+      <select class="pill-type-sel">${pillTypeOptions(p.c)}</select>
+      <input class="pill-text-inp" value="${escapeHtml(p.t)}" placeholder="Supplement adı...">
+      <button class="pill-del-btn" onclick="this.parentElement.remove()">×</button>
+    </div>`).join('');
+  document.getElementById('sheet-body').innerHTML = `
+    <label class="f-label">Saat</label>
+    <input class="f-input mono" id="si-time" type="time" value="${escapeHtml(item.time)}">
+    <label class="f-label">Başlık</label>
+    <input class="f-input" id="si-title" value="${escapeHtml(item.title)}" placeholder="Öğle, Pre-Workout...">
+    <label class="f-label">Etiketler (Pill)</label>
+    <div class="pills-editor" id="pills-editor">${pillRows}</div>
+    <button class="add-btn" style="margin-top:6px" onclick="addPillRow()">+ Etiket Ekle</button>
+    ${idx!==-1 ? sheetDeleteBtn('Öğeyi Sil', `deleteScheduleItem(${idx})`) : ''}`;
+  document.getElementById('sheet-save').onclick = ()=>{
+    const time = document.getElementById('si-time').value||item.time;
+    const title = document.getElementById('si-title').value.trim();
+    if(!title){ showToast('Başlık gerekli'); return; }
+    const pills = [];
+    document.querySelectorAll('#pills-editor .pill-editor-row').forEach(row=>{
+      const t = row.querySelector('.pill-text-inp').value.trim();
+      const c = row.querySelector('.pill-type-sel').value;
+      if(t) pills.push({t,c});
+    });
+    const obj = {id: item.id||uid(), time, title, pills};
+    if(idx===-1) arr.push(obj);
+    else arr[idx]=obj;
+    arr.sort((a,b)=>timeToMins(a.time)-timeToMins(b.time));
+    saveData(); closeSheet(); refreshAll();
+    showToast('✓ Kaydedildi');
+  };
+  openSheet();
+}
+
+function openAddScheduleItem() { openEditScheduleItem(-1); }
+
+function addPillRow() {
+  const ed = document.getElementById('pills-editor');
+  const div = document.createElement('div');
+  div.className = 'pill-editor-row';
+  div.innerHTML = `<select class="pill-type-sel">${pillTypeOptions('supp')}</select>
+    <input class="pill-text-inp" placeholder="Supplement adı...">
+    <button class="pill-del-btn" onclick="this.parentElement.remove()">×</button>`;
+  ed.appendChild(div);
+}
+
+function deleteScheduleItem(idx) {
+  closeSheet();
+  const key = activeSchedTab==='train' ? 'trainSchedule' : 'restSchedule';
+  withUndo('Öğe silindi', d => d[key].splice(idx, 1));
+}
+
+// ── Meal Edit ──
+function switchMealTab(type) {
+  activeMealTab = type;
+  document.getElementById('meal-tab-train').classList.toggle('active',type==='train');
+  document.getElementById('meal-tab-rest').classList.toggle('active',type==='rest');
+  renderMealEdit();
+}
+
+function renderMealEdit() {
+  const d = getData();
+  const meals = activeMealTab==='train' ? d.trainMeals : d.restMeals;
+  const list = document.getElementById('meal-edit-list');
+  list.innerHTML = meals.map((m,i)=>`
+    <div class="edit-row" onclick="openEditMeal(${i})">
+      <div class="edit-row-main">
+        <div class="edit-row-time">${escapeHtml(m.time)} — ${escapeHtml(m.macro)}</div>
+        <div class="edit-row-title">${escapeHtml(m.title)}</div>
+        <div class="edit-row-time" style="margin-top:3px;line-height:1.4">${escapeHtml(m.body).replace(/\n/g,' · ')}</div>
+      </div>
+      <div style="color:var(--dim);font-size:18px">›</div>
+    </div>`).join('');
+
+  // Macros
+  const macros = activeMealTab==='train' ? d.macros.train : d.macros.rest;
+  document.getElementById('macro-edit').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      ${['kcal','protein','carb','fat'].map(k=>`
+        <div>
+          <label class="f-label">${{kcal:'Kalori',protein:'Protein',carb:'Karbonhidrat',fat:'Yağ'}[k]}</label>
+          <input class="f-input mono" id="macro-${k}" value="${escapeHtml(macros[k])}" placeholder="~2500">
+        </div>`).join('')}
+    </div>
+    <button class="add-btn" style="margin-top:8px" onclick="saveMacros()">✓ Makroları Kaydet</button>`;
+}
+
+function openEditMeal(idx) {
+  const d = getData();
+  const arr = activeMealTab==='train' ? d.trainMeals : d.restMeals;
+  const m = idx===-1 ? {time:'12:00',title:'',body:'',macro:''} : arr[idx];
+  document.getElementById('sheet-title').textContent = idx===-1?'Öğün Ekle':'Öğünü Düzenle';
+  document.getElementById('sheet-body').innerHTML = `
+    <label class="f-label">Saat</label>
+    <input class="f-input mono" id="ml-time" type="time" value="${escapeHtml(m.time)}">
+    <label class="f-label">Başlık</label>
+    <input class="f-input" id="ml-title" value="${escapeHtml(m.title)}" placeholder="Kahvaltı, Öğle...">
+    <label class="f-label">İçerik</label>
+    <textarea class="f-input f-textarea" id="ml-body" placeholder="Her satıra bir item...">${escapeHtml(m.body)}</textarea>
+    <label class="f-label">Makro Özeti</label>
+    <input class="f-input mono" id="ml-macro" value="${escapeHtml(m.macro)}" placeholder="~500 kcal | P:40g">
+    ${idx!==-1 ? sheetDeleteBtn('Öğünü Sil', `deleteMeal(${idx})`) : ''}`;
+  document.getElementById('sheet-save').onclick = ()=>{
+    const title = document.getElementById('ml-title').value.trim();
+    if(!title){ showToast('Başlık gerekli'); return; }
+    const obj = {id:m.id||uid(), time:document.getElementById('ml-time').value||m.time,
+      title, body:document.getElementById('ml-body').value.trim(),
+      macro:document.getElementById('ml-macro').value.trim()};
+    if(idx===-1) arr.push(obj);
+    else arr[idx]=obj;
+    arr.sort((a,b)=>timeToMins(a.time)-timeToMins(b.time));
+    saveData(); closeSheet(); refreshAll();
+    showToast('✓ Kaydedildi');
+  };
+  openSheet();
+}
+
+function openAddMeal() { openEditMeal(-1); }
+function deleteMeal(idx) {
+  closeSheet();
+  const key = activeMealTab==='train' ? 'trainMeals' : 'restMeals';
+  withUndo('Öğün silindi', d => d[key].splice(idx, 1));
+}
+
+function saveMacros() {
+  const d=getData();
+  const key = activeMealTab;
+  d.macros[key].kcal    = document.getElementById('macro-kcal').value.trim();
+  d.macros[key].protein = document.getElementById('macro-protein').value.trim();
+  d.macros[key].carb    = document.getElementById('macro-carb').value.trim();
+  d.macros[key].fat     = document.getElementById('macro-fat').value.trim();
+  saveData(); renderHome();
+  showToast('✓ Makrolar güncellendi');
+}
+
+// ─── SHEET ────────────────────────────────────────────────────────────────────
+function openSheet() {
+  const sh = document.getElementById('sheet');
+  sh.style.transform = '';
+  document.getElementById('overlay').classList.add('open');
+  sh.classList.add('open');
+  document.getElementById('sheet-body').scrollTop = 0;
+}
+function closeSheet() {
+  const sh = document.getElementById('sheet');
+  sh.style.transform = '';
+  sh.style.transition = '';
+  document.getElementById('overlay').classList.remove('open');
+  sh.classList.remove('open');
+  document.getElementById('sheet-save').style.display = '';
+  if (document.activeElement) document.activeElement.blur();
+}
+// Tutamaçtan / başlıktan aşağı sürükleyerek kapat
+(function initSheetDrag() {
+  let startY = null, dy = 0;
+  const onStart = e => { startY = e.touches[0].clientY; dy = 0; document.getElementById('sheet').style.transition = 'none'; };
+  const onMove = e => {
+    if (startY === null) return;
+    dy = Math.max(0, e.touches[0].clientY - startY);
+    document.getElementById('sheet').style.transform = `translateY(${dy}px)`;
+  };
+  const onEnd = () => {
+    if (startY === null) return;
+    const sh = document.getElementById('sheet');
+    sh.style.transition = '';
+    if (dy > 90) closeSheet(); else sh.style.transform = '';
+    startY = null;
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    ['sheet-grab', 'sheet-title'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('touchstart', onStart, { passive: true });
+      el.addEventListener('touchmove', onMove, { passive: true });
+      el.addEventListener('touchend', onEnd);
+      el.addEventListener('touchcancel', onEnd);
+    });
+  });
+})();
+
+// ─── NAVIGATION ───────────────────────────────────────────────────────────────
+let currentPage = 'home';
+function switchPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+  document.getElementById(`nav-${page}`).classList.add('active');
+  if(page==='home')  { renderTabs(); renderDay(selectedDow, selectedDate); }
+  if(page==='edit')  { switchEditTab(activeEditTab); }
+  if(page==='track') { renderTrackPage(); }
+  if(page==='settings') { renderSettings(); }
+}
+
+// Veri değiştikten sonra görünen her şeyi yeniden çiz
+function refreshAll() {
+  renderTabs();
+  renderDay(selectedDow, selectedDate);
+  if (currentPage === 'edit') switchEditTab(activeEditTab);
+  if (currentPage === 'track') renderTrackPage();
+  if (currentPage === 'settings') renderSettings();
+}
+
+let toastT = null, toastUndo = null;
+function showToast(msg, onUndo) {
+  const t = document.getElementById('toast');
+  toastUndo = onUndo || null;
+  t.innerHTML = escapeHtml(msg) + (onUndo ? '<button class="toast-undo" onclick="runToastUndo()">GERİ AL</button>' : '');
+  t.classList.toggle('has-undo', !!onUndo);
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { t.classList.remove('show'); toastUndo = null; }, onUndo ? 6000 : 2600);
+}
+function runToastUndo() {
+  const fn = toastUndo;
+  toastUndo = null;
+  document.getElementById('toast').classList.remove('show');
+  if (fn) fn();
+}
+
+// ─── SETTINGS ─────────────────────────────────────────────────────────────────
+function renderSettings() {
+  document.getElementById('rest-sec-val').textContent = fmtSec(getData().settings.restSec || 90);
+  const nb = document.getElementById('notif-btn2');
+  const on = ('Notification' in window) && Notification.permission === 'granted';
+  nb.textContent = on ? 'Açık ✓' : 'Aç';
+  nb.classList.toggle('active', on);
+}
+
+function confirmResetProgress() {
+  const today = todayStr();
+  const n = Object.keys(getData().checks[today] || {}).length;
+  if (!n) { showToast('Bugün işaretlenmiş öğe yok'); return; }
+  withUndo(`${n} tik sıfırlandı`, d => { delete d.checks[today]; });
+}
+
+function confirmResetAll() {
+  withUndo('Tüm veriler sıfırlandı', () => { D = defaultData(); D.checks = {}; D.settings = { restSec: 90 }; });
+}
+
+function exportData() {
+  saveData();
+  const data = localStorage.getItem(STORAGE_KEY);
+  if (!data) { showToast('Dışa aktarılacak veri yok'); return; }
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `spor-yedek-${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('✓ Veri dosyası indirildi');
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    let parsed;
+    try {
+      parsed = JSON.parse(ev.target.result);
+    } catch {
+      showToast('Hata: Dosya okunamadı (geçersiz JSON)');
+      return;
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      showToast('Hata: Geçersiz yedek dosyası');
+      return;
+    }
+    // Şema doğrulaması: beklenen alanların tipleri tutmalı
+    const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+    const schema = {
+      days: isObj, workoutTypes: isObj, macros: isObj, dateWorkoutType: isObj,
+      workoutLogs: isObj, trainSchedule: Array.isArray, restSchedule: Array.isArray,
+      trainMeals: Array.isArray, restMeals: Array.isArray, measurements: Array.isArray,
+      checks: isObj, settings: isObj,
+    };
+    const present = Object.keys(schema).filter(k => k in parsed);
+    if (!present.length || present.some(k => !schema[k](parsed[k]))) {
+      showToast('Hata: Yedek dosyası tanınmadı');
+      return;
+    }
+    // Eski yedeklerde checks yok: boş başlat ki migrasyon cihazdaki eski anahtarları karıştırmasın
+    if (!parsed.checks) parsed.checks = {};
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+    D = null;
+    showToast('✓ Veri içe aktarıldı, yeniden yükleniyor...');
+    setTimeout(() => location.reload(), 1500);
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ─── NOTIFICATIONS ────────────────────────────────────────────────────────────
+function requestNotifications() {
+  if(!('Notification' in window)){ showToast('Bildirim desteklenmiyor'); return; }
+  Notification.requestPermission().then(perm=>{
+    if(perm==='granted'){
+      showToast('✓ Bildirimler açık!');
+      scheduleNotifications();
+      if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+    } else showToast('İzin reddedildi');
+    renderSettings();
+  });
+}
+
+function scheduleNotifications() {
+  const now=new Date();
+  const sched=getScheduleForDate(todayStr());
+  const nowMins=now.getHours()*60+now.getMinutes();
+  sched.forEach(item=>{
+    const delay=(timeToMins(item.time)-nowMins)*60*1000;
+    if(delay<=0) return; // sadece bugünün kalan öğeleri
+    setTimeout(()=>{
+      if(Notification.permission==='granted'){
+        const body=item.pills.map(p=>p.t).join(' · ');
+        if('serviceWorker' in navigator && navigator.serviceWorker.controller)
+          navigator.serviceWorker.controller.postMessage({type:'NOTIFY',title:item.title,body});
+        else new Notification(item.title,{body,icon:'icon.svg'});
+      }
+    },delay);
+  });
+}
+
+// ─── ÖLÇÜM / TRACKING ────────────────────────────────────────────────────────
+
+const METRICS = [
+  {key:'kilo',  label:'Kilo',   unit:'kg',  color:'#ff6b8a'},
+  {key:'gogus', label:'Göğüs',  unit:'cm',  color:'#6b9fff'},
+  {key:'bel',   label:'Bel',    unit:'cm',  color:'#6bffa0'},
+  {key:'kalca', label:'Kalça',  unit:'cm',  color:'#6be8ff'},
+  {key:'kol',   label:'Kol',    unit:'cm',  color:'#ffb86b'},
+  {key:'bacak', label:'Bacak',  unit:'cm',  color:'#a8ff6b'},
+  {key:'omuz',  label:'Omuz',   unit:'cm',  color:'#c06bff'},
+  {key:'yag',   label:'Vücut Yağ', unit:'%', color:'#ffdd6b'},
+];
+
+let activeMetric = 'kilo';
+
+function renderTrackPage() {
+  const d = getData();
+  const entries = (d.measurements || []).slice().sort((a,b)=>a.date.localeCompare(b.date));
+  renderStatStrip(entries);
+  renderMetricTabs();
+  renderChart(entries);
+  renderMeasureHistory(entries);
+  renderExerciseSelector();
+}
+
+function renderStatStrip(entries) {
+  const last  = entries[entries.length - 1];
+  const prev  = entries[entries.length - 2];
+  const strip = document.getElementById('stat-strip');
+  if (!last) {
+    strip.innerHTML = `<div class="stat-card" style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;padding:20px">
+      Henüz ölçüm yok.<br><span style="color:var(--push);font-size:12px">Sağ üstten + Ekle'ye bas.</span></div>`;
+    return;
+  }
+  const delta = prev && last.kilo && prev.kilo ? (parseFloat(last.kilo) - parseFloat(prev.kilo)) : null;
+  const dStr  = delta === null ? '' : (delta > 0 ? `▲ +${delta.toFixed(1)} kg` : delta < 0 ? `▼ ${delta.toFixed(1)} kg` : '— değişim yok');
+  const dCls  = delta === null ? 'same' : delta > 0 ? 'up' : delta < 0 ? 'down' : 'same';
+  strip.innerHTML = `
+    <div class="stat-card accent">
+      <div class="stat-val">${last.kilo || '—'}</div>
+      <div class="stat-lbl">kg · Son ölçüm</div>
+      <div class="stat-delta ${dCls}">${dStr}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="font-size:20px">${fmtDate(last.date)}</div>
+      <div class="stat-lbl">tarih</div>
+      <div class="stat-delta same" style="font-size:11px">${entries.length} kayıt</div>
+    </div>`;
+}
+
+function renderMetricTabs() {
+  const container = document.getElementById('metric-tabs');
+  container.innerHTML = METRICS.map(m =>
+    `<div class="metric-tab ${m.key===activeMetric?'active':''}"
+      style="${m.key===activeMetric?`border-color:${m.color};color:${m.color}`:''}"
+      onclick="selectMetric('${m.key}')">${m.label}</div>`
+  ).join('');
+}
+
+function selectMetric(key) {
+  activeMetric = key;
+  const d = getData();
+  const entries = (d.measurements||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
+  renderMetricTabs();
+  renderChart(entries);
+}
+
+function renderChart(entries) {
+  const m = METRICS.find(x=>x.key===activeMetric);
+  const valid = entries.filter(e => e[m.key] != null && e[m.key] !== '').slice(-14);
+
+  document.getElementById('chart-title').textContent = `${m.label.toUpperCase()} (${m.unit})`;
+
+  if (valid.length < 2) {
+    document.getElementById('chart-range').textContent = '';
+    document.getElementById('chart-area').innerHTML =
+      `<div class="chart-empty">En az 2 ölçüm gerekli</div>`;
+    return;
+  }
+
+  const values = valid.map(e => parseFloat(e[m.key]));
+  const minV   = Math.min(...values);
+  const maxV   = Math.max(...values);
+  document.getElementById('chart-range').textContent =
+    `${minV.toFixed(1)} – ${maxV.toFixed(1)} ${m.unit}`;
+  document.getElementById('chart-area').innerHTML = buildSVG(valid, m.key, m.color, m.unit);
+}
+
+function buildSVG(entries, key, color, unit) {
+  const W=320, H=130, PL=38, PR=10, PT=10, PB=28;
+  const cW=W-PL-PR, cH=H-PT-PB;
+  const vals = entries.map(e=>parseFloat(e[key]));
+  const minV = Math.min(...vals), maxV = Math.max(...vals);
+  const range = maxV - minV || 0.1;
+  const cx = i => PL + (i/(entries.length-1))*cW;
+  const cy = v => PT + (1-(v-minV)/range)*cH;
+  const pts = vals.map((v,i)=>[cx(i),cy(v)]);
+
+  // Smooth bezier path
+  let pathD = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i=1;i<pts.length;i++) {
+    const mx=(pts[i-1][0]+pts[i][0])/2;
+    pathD+=` C${mx.toFixed(1)},${pts[i-1][1].toFixed(1)} ${mx.toFixed(1)},${pts[i][1].toFixed(1)} ${pts[i][0].toFixed(1)},${pts[i][1].toFixed(1)}`;
+  }
+  const areaD=pathD+` L${pts[pts.length-1][0].toFixed(1)},${(PT+cH).toFixed(1)} L${pts[0][0].toFixed(1)},${(PT+cH).toFixed(1)} Z`;
+
+  // Dots + date labels (show every other if many)
+  const step = entries.length > 7 ? 2 : 1;
+  const dots = pts.map(([x,y],i)=>{
+    const isLast = i===pts.length-1;
+    const showDate = isLast || i%step===0;
+    const dateLabel = showDate ? `<text x="${x.toFixed(1)}" y="${H-4}" text-anchor="middle" fill="rgba(240,240,248,.35)" font-size="8" font-family="DM Mono,monospace">${entries[i].date.slice(5)}</text>` : '';
+    const valLabel  = isLast   ? `<text x="${x.toFixed(1)}" y="${(y-8).toFixed(1)}" text-anchor="middle" fill="${color}" font-size="9" font-family="DM Mono,monospace" font-weight="500">${vals[i].toFixed(1)}</text>` : '';
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isLast?4:2.5}" fill="${color}" opacity="${isLast?1:.7}"/>${dateLabel}${valLabel}`;
+  }).join('');
+
+  // Y axis
+  const yLabels = [[minV, PT+cH],[((minV+maxV)/2), PT+cH/2],[maxV, PT]]
+    .map(([v,yp])=>`<text x="${PL-4}" y="${(yp+3.5).toFixed(1)}" text-anchor="end" fill="rgba(240,240,248,.35)" font-size="8" font-family="DM Mono,monospace">${v.toFixed(1)}</text>`).join('');
+
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+    <defs><linearGradient id="g_${key}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${color}" stop-opacity=".25"/>
+      <stop offset="100%" stop-color="${color}" stop-opacity=".02"/>
+    </linearGradient></defs>
+    <line x1="${PL}" y1="${PT}" x2="${PL}" y2="${PT+cH}" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+    <line x1="${PL}" y1="${PT+cH}" x2="${PL+cW}" y2="${PT+cH}" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+    <line x1="${PL}" y1="${(PT+cH/2).toFixed(1)}" x2="${PL+cW}" y2="${(PT+cH/2).toFixed(1)}" stroke="rgba(255,255,255,.04)" stroke-width="1" stroke-dasharray="3,4"/>
+    <path d="${areaD}" fill="url(#g_${key})"/>
+    <path d="${pathD}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    ${dots}${yLabels}
+  </svg>`;
+}
+
+function renderMeasureHistory(entries) {
+  const container = document.getElementById('measure-history');
+  if (!entries.length) { container.innerHTML=''; return; }
+  const sorted = [...entries].reverse();
+  container.innerHTML = sorted.map((e,i)=>{
+    const tags = METRICS.filter(m=>m.key!=='kilo' && e[m.key]!=null && e[m.key]!=='')
+      .map(m=>`<span class="measure-tag">${m.label}: ${escapeHtml(e[m.key])}${m.unit}</span>`).join('');
+    const origIdx = entries.length-1-i;
+    return `<div class="measure-entry" style="cursor:pointer" onclick="openEditMeasurement(${origIdx})">
+      <div class="measure-entry-top">
+        <div>
+          <div class="measure-date">${fmtDateLong(e.date)}</div>
+          <div class="measure-weight">${escapeHtml(e.kilo||'—')} <span class="measure-weight-lbl">kg</span></div>
+          ${e.notes?`<div style="font-size:11px;color:var(--muted);margin-top:4px">${escapeHtml(e.notes)}</div>`:''}
+        </div>
+        <div style="color:var(--dim);font-size:18px">›</div>
+      </div>
+      ${tags?`<div class="measure-tags">${tags}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function fmtDate(dateStr) {
+  const [y,mo,d] = dateStr.split('-');
+  return `${parseInt(d)} ${MONTHS_TR[parseInt(mo)-1].slice(0,3)}`;
+}
+function fmtDateLong(dateStr) {
+  const [y,mo,d] = dateStr.split('-');
+  return `${parseInt(d)} ${MONTHS_TR[parseInt(mo)-1]} ${y}`;
+}
+function todayStr() {
+  const now=new Date();
+  return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+}
+
+function openAddMeasurement()   { openMeasurementSheet(-1); }
+function openEditMeasurement(i) { openMeasurementSheet(i); }
+
+function openMeasurementSheet(idx) {
+  const d = getData();
+  const entries = (d.measurements||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const e = idx===-1 ? {date:todayStr()} : entries[idx];
+
+  document.getElementById('sheet-title').textContent = idx===-1 ? 'Ölçüm Ekle' : 'Ölçümü Düzenle';
+  document.getElementById('sheet-body').innerHTML = `
+    <label class="f-label">Tarih</label>
+    <input class="f-input mono" id="m-date" type="date" value="${escapeHtml(e.date||todayStr())}">
+    <label class="f-label">Kilo (kg)</label>
+    <input class="f-input mono" id="m-kilo" type="text" inputmode="decimal" value="${escapeHtml(e.kilo||'')}" placeholder="82.5">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      ${METRICS.filter(m=>m.key!=='kilo').map(m=>`
+        <div>
+          <label class="f-label" style="margin-top:10px">${m.label} (${m.unit})</label>
+          <input class="f-input mono" id="m-${m.key}" type="text" inputmode="decimal" value="${escapeHtml(e[m.key]||'')}" placeholder="—">
+        </div>`).join('')}
+    </div>
+    <label class="f-label" style="margin-top:12px">Not</label>
+    <input class="f-input" id="m-notes" value="${escapeHtml(e.notes||'')}" placeholder="Sabah aç karnına vb.">
+    ${idx!==-1 ? sheetDeleteBtn('Ölçümü Sil', `deleteMeasurement(${idx})`) : ''}`;
+
+  document.getElementById('sheet-save').onclick = () => {
+    const kn = num(document.getElementById('m-kilo').value);
+    if (kn == null) { showToast('Kilo gerekli'); return; }
+    const kilo = String(kn);
+    const obj = { id: e.id||uid(), date: document.getElementById('m-date').value||todayStr(), kilo };
+    METRICS.filter(m=>m.key!=='kilo').forEach(m=>{
+      const v = num(document.getElementById(`m-${m.key}`).value);
+      if (v != null) obj[m.key] = String(v);
+    });
+    obj.notes = document.getElementById('m-notes').value.trim();
+    if (!d.measurements) d.measurements = [];
+    if (idx===-1) d.measurements.push(obj);
+    else {
+      const sorted = d.measurements.slice().sort((a,b)=>a.date.localeCompare(b.date));
+      const realIdx = d.measurements.indexOf(sorted[idx]);
+      d.measurements[realIdx] = obj;
+    }
+    saveData(); closeSheet(); renderTrackPage();
+    showToast('✓ Kaydedildi');
+  };
+  openSheet();
+}
+
+// ─── WORKOUT LOG ─────────────────────────────────────────────────────────────
+
+let activeExName = null;
+
+// Aynı isimli egzersizleri tek grup altında topla
+function getExerciseGroups() {
+  const d = getData();
+  const groups = new Map();
+  Object.entries(d.workoutTypes || {}).forEach(([typeKey, exs]) => {
+    (exs || []).forEach(ex => {
+      const key = ex.name.toLowerCase().trim();
+      if (!groups.has(key)) {
+        groups.set(key, { name: ex.name, ids: [ex.id], typeKeys: [typeKey] });
+      } else {
+        const g = groups.get(key);
+        if (!g.ids.includes(ex.id))       g.ids.push(ex.id);
+        if (!g.typeKeys.includes(typeKey)) g.typeKeys.push(typeKey);
+      }
+    });
+  });
+  return Array.from(groups.values());
+}
+
+// Gruptaki tüm ID'lerin loglarını tarihe göre birleştir
+function getMergedLogs(group) {
+  const d = getData();
+  const byDate = {};
+  group.ids.forEach(id => {
+    ((d.workoutLogs || {})[id] || []).forEach(e => {
+      if (e.weight == null) return;
+      if (!byDate[e.date] || e.weight > byDate[e.date].weight) byDate[e.date] = { date: e.date, weight: e.weight, sets: entrySets(e) };
+    });
+  });
+  return Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function groupColor(group) {
+  const typeKey = group.typeKeys ? group.typeKeys[0] : null;
+  const meta = typeKey ? WORKOUT_TYPE_META[typeKey] : null;
+  return (meta && COLOR_HEX[meta.color]) || '#ff6b8a';
+}
+
+// Küçük satır-içi sparkline (eksen/etiket yok)
+function miniSpark(logs, color) {
+  if (logs.length < 2) return `<span style="color:var(--dim);font-size:11px;font-family:'DM Mono',monospace">──</span>`;
+  const W = 48, H = 18;
+  const vals = logs.map(e => e.weight);
+  const min = Math.min(...vals), max = Math.max(...vals), r = max - min || 1;
+  const pts = vals.map((v, i) => [ (i/(vals.length-1))*(W-2)+1, H-2-((v-min)/r)*(H-5) ]);
+  const dPath = 'M' + pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L');
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block">
+    <path d="${dPath}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+function deltaHTML(logs) {
+  if (logs.length < 2) return '';
+  const delta = logs[logs.length-1].weight - logs[logs.length-2].weight;
+  if (delta > 0) return `<span style="color:var(--supp)">▲+${delta.toFixed(1)}</span>`;
+  if (delta < 0) return `<span style="color:var(--push)">▼${delta.toFixed(1)}</span>`;
+  return `<span style="color:var(--muted)">—</span>`;
+}
+
+let expandedSections = null; // Set<typeKey> — ilk render'da ilk bölüm açılır
+
+function renderExerciseSelector() {
+  const groups = getExerciseGroups();
+  const container = document.getElementById('ex-selector');
+  if (!groups.length) {
+    container.innerHTML = `<div style="color:var(--dim);font-size:12px">Henüz egzersiz eklenmedi.</div>`;
+    return;
+  }
+  // Her egzersizi ilk göründüğü antrenman tipine göre bölümle (WORKOUT_TYPE_META sırası)
+  const sections = [];
+  const claimed = new Set();
+  Object.entries(WORKOUT_TYPE_META).filter(([,m]) => m.isTraining).forEach(([tk, meta]) => {
+    const items = groups.filter(g => (g.typeKeys[0] || '') === tk);
+    items.forEach(g => claimed.add(g.name));
+    if (items.length) sections.push({ tk, meta, items });
+  });
+  const orphans = groups.filter(g => !claimed.has(g.name));
+  if (orphans.length) sections.push({ tk:'other', meta:{ name:'Diğer', color:'push' }, items:orphans });
+
+  if (expandedSections === null) expandedSections = new Set(sections.length ? [sections[0].tk] : []);
+
+  container.innerHTML = sections.map(sec => {
+    const open = expandedSections.has(sec.tk);
+    const c = COLOR_HEX[sec.meta.color] || '#fff';
+    const body = open ? `<div class="ex-acc-body">${sec.items.map(renderExRow).join('')}</div>` : '';
+    return `<div class="ex-acc">
+      <div class="ex-acc-head" onclick="toggleExSection('${sec.tk}')">
+        <span class="ex-acc-caret">${open ? '▾' : '▸'}</span>
+        <span class="color-dot" style="background:${c}"></span>
+        <span class="ex-acc-title">${escapeHtml(sec.meta.name.toUpperCase())}</span>
+        <span class="ex-acc-count">${sec.items.length}</span>
+      </div>${body}
+    </div>`;
+  }).join('');
+}
+
+function renderExRow(g) {
+  const logs  = getMergedLogs(g);
+  const color = groupColor(g);
+  const last  = logs.length ? logs[logs.length-1].weight + ' kg' : '—';
+  const multi = (g.typeKeys || []).length > 1
+    ? ` · ${escapeHtml(g.typeKeys.map(tk => WORKOUT_TYPE_META[tk]?.name || '').join('+'))}` : '';
+  const isOpen = g.name === activeExName;
+  const detail = isOpen ? `<div class="ex-item-detail">${renderExDetail(g, logs, color)}</div>` : '';
+  return `<div class="ex-item">
+    <div class="ex-item-head" data-exname="${escapeHtml(g.name)}" onclick="toggleExercise(this.dataset.exname)">
+      <div class="ex-item-name">${escapeHtml(g.name)}<span class="ex-item-sub">${multi}</span></div>
+      <div class="ex-item-right">
+        <span class="ex-item-last" style="color:${color}">${escapeHtml(last)}</span>
+        <span class="ex-item-delta">${deltaHTML(logs)}</span>
+        <span class="ex-item-spark">${miniSpark(logs, color)}</span>
+      </div>
+    </div>${detail}
+  </div>`;
+}
+
+function renderExDetail(group, logs, color) {
+  let chart;
+  if (logs.length < 2) {
+    chart = `<div class="chart-empty">${logs.length === 0 ? 'Henüz kayıt yok — Bugün › Antrenman sekmesinde set gir' : 'Grafik için en az 2 kayıt gerekli'}</div>`;
+  } else {
+    const weights = logs.map(e => e.weight);
+    chart = `<div class="chart-range" style="text-align:right;margin-bottom:4px">${Math.min(...weights)} – ${Math.max(...weights)} kg</div>`
+      + buildSVG(logs.map(e => ({ date: e.date, w: e.weight })), 'w', color, 'kg');
+  }
+  return chart + (logs.length ? renderLogList(logs, color) : '');
+}
+
+function toggleExSection(tk) {
+  if (!expandedSections) expandedSections = new Set();
+  if (expandedSections.has(tk)) expandedSections.delete(tk);
+  else expandedSections.add(tk);
+  renderExerciseSelector();
+}
+
+function toggleExercise(name) {
+  activeExName = (activeExName === name) ? null : name;
+  renderExerciseSelector();
+}
+
+function renderLogList(logs, color) {
+  const sorted = [...logs].reverse().slice(0, 8);
+  return `<div style="display:flex;flex-direction:column;gap:4px;margin-top:4px">` +
+    sorted.map((e, i) => {
+      const prev = sorted[i + 1];
+      const delta = prev ? (e.weight - prev.weight) : null;
+      const dStr = delta === null ? '' : delta > 0 ? `<span style="color:var(--supp)">▲ +${delta.toFixed(1)}</span>` : delta < 0 ? `<span style="color:var(--push)">▼ ${delta.toFixed(1)}</span>` : `<span style="color:var(--muted)">—</span>`;
+      const setsStr = (e.sets || []).filter(x => x.kg || x.reps).map(x => x.reps ? `${x.kg}×${x.reps}` : x.kg).join(' · ');
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);gap:8px">
+        <span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);min-width:0">${fmtDateLong(e.date)}${setsStr ? `<br><span style="font-size:11px;color:var(--dim)">${escapeHtml(setsStr)}</span>` : ''}</span>
+        <span style="font-family:'DM Mono',monospace;font-size:13px;font-weight:600;color:${color}">${e.weight} kg ${dStr}</span>
+      </div>`;
+    }).join('') + `</div>`;
+}
+
+function deleteMeasurement(idx) {
+  closeSheet();
+  withUndo('Ölçüm silindi', d => {
+    const sorted = (d.measurements||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
+    d.measurements.splice(d.measurements.indexOf(sorted[idx]), 1);
+  });
+}
+
+function saveQuickWeight() {
+  const inp = document.getElementById('qw-input');
+  const v = num(inp.value);
+  if (v == null) { showToast('Kilo gir'); return; }
+  const d = getData();
+  const today = todayStr();
+  const ex = d.measurements.find(m => m.date === today);
+  if (ex) ex.kilo = String(v);
+  else d.measurements.push({ id: uid(), date: today, kilo: String(v), notes: '' });
+  saveData();
+  inp.value = '';
+  inp.blur();
+  renderTrackPage();
+  showToast(`✓ ${v} kg kaydedildi`);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  const now = new Date();
+  const todayDow = now.getDay();
+  const todayDateStr = toDateStr(now);
+  renderDay(todayDow, todayDateStr);
+  renderTabs();
+  updateClock();
+  setInterval(updateClock,30000);
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if(('Notification' in window) && Notification.permission==='granted') scheduleNotifications();
+  // Uygulamaya geri dönüldüğünde (ekran kilidi vb.) saati/sırayı ve gün değişimini güncelle
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    updateClock();
+    if (timerInt && document.getElementById('rest-timer').classList.contains('show')) tickTimer();
+  });
+});
+</script>
 </body>
 </html>
