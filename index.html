@@ -788,9 +788,17 @@ function migrateData(p) {
   Object.keys(WORKOUT_TYPE_META).forEach(k => { if (!Array.isArray(p.workoutTypes[k])) p.workoutTypes[k] = []; });
   for (const k of ['trainSchedule', 'restSchedule', 'trainMeals', 'restMeals'])
     if (!Array.isArray(p[k])) p[k] = def[k];
+  if (!isObj(p.checks)) p.checks = {};
   [...p.trainSchedule, ...p.restSchedule].forEach(it => {
     if (!it.id) it.id = uid();
     if (!Array.isArray(it.pills)) it.pills = [];
+    // Eski tikler sıra numarasıyla tutuluyordu (<öğe>_<sıra>): her takviyeye id ver, tikleri taşı (H7)
+    it.pills.forEach((pl, pi) => {
+      if (pl.id) return;
+      pl.id = 'p' + uid() + pi;
+      const oldK = `${it.id}_${pi}`, newK = `${it.id}_${pl.id}`;
+      Object.values(p.checks).forEach(c => { if (isObj(c) && c[oldK]) { c[newK] = c[oldK]; delete c[oldK]; } });
+    });
   });
   [...p.trainMeals, ...p.restMeals].forEach(m => { if (!m.id) m.id = uid(); });
   if (!isObj(p.macros)) p.macros = def.macros;
@@ -923,6 +931,8 @@ function getTypeKeyForDate(dateStr) {
 }
 
 // ─── TİKLER (checks) ─────────────────────────────────────────────────────────
+// Tik anahtarı takviyenin kendi id'sine bağlı; sıra numarasına değil (H7)
+function pillKey(item, p) { return `${item.id}_${p.id}`; }
 function isChecked(date, k) { const c = getData().checks[date]; return !!(c && c[k]); }
 function toggleCheck(date, k) {
   const d = getData();
@@ -1141,7 +1151,7 @@ function dayStats(ctx) {
     wDone += sets.filter(s => s.done).length;
   });
   let cDone = 0, cTotal = 0;
-  ctx.schedule.forEach(item => item.pills.forEach((p, pi) => { cTotal++; if (isChecked(ctx.date, `${item.id}_${pi}`)) cDone++; }));
+  ctx.schedule.forEach(item => item.pills.forEach(p => { cTotal++; if (isChecked(ctx.date, pillKey(item, p))) cDone++; }));
   const fDone = ctx.meals.filter(m => isChecked(ctx.date, `meal_${m.id}`)).length;
   return { wDone, wTotal, cDone, cTotal, fDone, fTotal: ctx.meals.length };
 }
@@ -1260,7 +1270,7 @@ function renderDailyTab(ctx, st) {
   const pct = st.cTotal ? Math.round(st.cDone / st.cTotal * 100) : 0;
   const rows = schedule.map(item => {
     const n = item.pills.length;
-    const dn = item.pills.filter((p, pi) => isChecked(date, `${item.id}_${pi}`)).length;
+    const dn = item.pills.filter(p => isChecked(date, pillKey(item, p))).length;
     const mins = timeToMins(item.time);
     const allDone = n > 0 && dn === n;
     let cls = '';
@@ -1268,7 +1278,7 @@ function renderDailyTab(ctx, st) {
     else if (n > 0 && (isPast || (isToday && mins < nowMins - 30))) cls = 'missed';
     else if (isToday && Math.abs(mins - nowMins) <= 30) cls = 'now';
     const pillsHTML = item.pills.map((p, pi) => {
-      const k = `${item.id}_${pi}`;
+      const k = pillKey(item, p);
       return `<span class="pill pill-${p.c}${isChecked(date, k) ? ' done' : ''}" onclick="onCheckTap('${date}','${k}')">${escapeHtml(p.t)}</span>`;
     }).join('');
     return `<div class="t-item ${cls}">
@@ -1649,7 +1659,7 @@ function openEditScheduleItem(idx) {
   const item = idx===-1 ? {time:'12:00',title:'',pills:[]} : arr[idx];
   document.getElementById('sheet-title').textContent = idx===-1?'Öğe Ekle':'Öğeyi Düzenle';
   const pillRows = item.pills.map((p,pi)=>`
-    <div class="pill-editor-row" data-pi="${pi}">
+    <div class="pill-editor-row" data-pid="${escapeHtml(p.id || '')}">
       <select class="pill-type-sel">${pillTypeOptions(p.c)}</select>
       <input class="pill-text-inp" value="${escapeHtml(p.t)}" placeholder="Supplement adı...">
       <button class="pill-del-btn" onclick="this.parentElement.remove()">×</button>
@@ -1671,7 +1681,7 @@ function openEditScheduleItem(idx) {
     document.querySelectorAll('#pills-editor .pill-editor-row').forEach(row=>{
       const t = row.querySelector('.pill-text-inp').value.trim();
       const c = row.querySelector('.pill-type-sel').value;
-      if(t) pills.push({t,c});
+      if(t) pills.push({ id: row.dataset.pid || ('p' + uid()), t, c });
     });
     const obj = {id: item.id||uid(), time, title, pills};
     if(idx===-1) arr.push(obj);

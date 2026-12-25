@@ -120,7 +120,8 @@ test('H7: takviye silinince tik yanındakine kaymaz', async ({ page }) => {
   await page.locator('#sheet-save').click();
   await page.locator('#nav-home').click();
   await page.locator('#home-seg [data-tab=daily]').click();
-  await expect(page.locator('.pill', { hasText: 'Test Kreatin' })).toHaveClass(/done/);
+  await expect(page.locator('#day-content .pill', { hasText: 'Test Kreatin' })).toHaveClass(/done/);
+  await expect(page.locator('#day-content .pill', { hasText: 'Test Vitamin' })).toHaveCount(0);
 });
 
 test('H8: tamamlanmamış setin kg değeri en ağır set sayılmaz', async ({ page }) => {
