@@ -2,7 +2,7 @@
 import { chromium } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-const svg = readFileSync('icon.svg', 'utf8');
+const svg = readFileSync('public/icon.svg', 'utf8');
 // Tam kare (köşesiz) sürüm: iOS ve maskable kendi maskesini uygular
 const square = svg.replace(/ rx="\d+"/, '');
 // Maskable: içerik %80 güvenli alanda kalsın diye harfi küçült
@@ -19,7 +19,7 @@ const page = await browser.newPage();
 for (const [file, size, src, transparent] of jobs) {
   await page.setViewportSize({ width: size, height: size });
   await page.setContent(`<html><body style="margin:0;background:transparent">${src.replace('<svg ', `<svg width="${size}" height="${size}" `)}</body></html>`);
-  await page.screenshot({ path: file, omitBackground: transparent });
+  await page.screenshot({ path: 'public/' + file, omitBackground: transparent });
   console.log(file);
 }
 await browser.close();

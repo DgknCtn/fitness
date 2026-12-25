@@ -13,8 +13,9 @@ export default defineConfig({
     timezoneId: 'Europe/Istanbul',
   },
   webServer: {
-    command: 'node tests/serve.mjs . 4173',
+    command: 'npx vite build --logLevel warn && npx vite preview --port 4173 --strictPort',
     url: 'http://localhost:4173/fitness/',
-    reuseExistingServer: true,
+    reuseExistingServer: false,
+    timeout: 120_000,
   },
 });

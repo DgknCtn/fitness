@@ -16,6 +16,7 @@ for (const [name, go] of pages) {
     await page.clock.setFixedTime(MONDAY);
     await seed(page, fixture('spor_v3.sample.json'));
     await page.goto('./');
+    await page.locator('.bottom-nav').waitFor();
     await go(page);
     await page.waitForTimeout(300);
     await page.screenshot({ path: `screenshots/${process.env.SHOTS_PREFIX || ''}${name}.png` });

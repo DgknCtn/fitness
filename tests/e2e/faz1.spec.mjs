@@ -2,12 +2,15 @@ import { test, expect } from '@playwright/test';
 import { fixture, seed, MONDAY } from './helpers.mjs';
 
 const firstSetRow = page => page.locator('.ex-card').first().locator('.set-row:not(.set-head)').first();
-const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('spor_v3')));
+// Uygulamanın bellekteki verisi (bekleyen yazmalar bittikten sonra)
+const stored = page => page.evaluate(async () => { await window.__spor.flush(); return window.__spor.data(); });
+const exName = (d, tk, itemId) => d.exercises.find(e => e.id === d.templates.find(t => t.id === tk).items.find(i => i.id === itemId).exerciseId).name;
 
 async function start(page, data = fixture('spor_v3.sample.json')) {
   await page.clock.setFixedTime(MONDAY);
   await seed(page, data);
   await page.goto('./');
+  await page.locator('.bottom-nav, #recovery').first().waitFor(); // açılış (migrasyon) bitsin
 }
 async function importFile(page, obj) {
   await page.locator('#nav-settings').click();
@@ -18,19 +21,21 @@ async function importFile(page, obj) {
 
 test('H1: eksik yedek içe aktarılınca uygulama açılır, eski veri yedeklenir', async ({ page }) => {
   await start(page);
-  const before = await page.evaluate(() => localStorage.getItem('spor_v3'));
+  const before = await stored(page);
   await importFile(page, { settings: {} });
   await page.waitForEvent('load');
   await expect(page.locator('#date-str')).not.toHaveText('YÜKLENİYOR...');
-  expect(await page.evaluate(() => localStorage.getItem('spor_v3_backup'))).toBe(before);
+  const backup = await page.evaluate(() => window.__spor.meta('preImportBackup'));
+  expect(backup.data.sets).toHaveLength(before.sets.length);
+  expect(backup.data.measurements).toHaveLength(3);
 });
 
 test('H1: iç yapısı bozuk yedek reddedilir', async ({ page }) => {
   await start(page);
-  const before = await page.evaluate(() => localStorage.getItem('spor_v3'));
+  const before = await stored(page);
   await importFile(page, { workoutTypes: { push: 'bozuk' }, days: {} });
   await expect(page.locator('#toast')).toContainText('Hata');
-  expect(await page.evaluate(() => localStorage.getItem('spor_v3'))).toBe(before);
+  expect(await stored(page)).toEqual(before);
 });
 
 test('H2: okunamayan kayıt saklanır, kurtarma ekranı çıkar, üstüne yazılmaz', async ({ page }) => {
@@ -45,13 +50,7 @@ test('H2: okunamayan kayıt saklanır, kurtarma ekranı çıkar, üstüne yazıl
 
 test('H3: depolama hatası kalıcı uyarı gösterir', async ({ page }) => {
   await start(page);
-  await page.evaluate(() => {
-    const orig = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (k, v) {
-      if (k === 'spor_v3') throw new DOMException('dolu', 'QuotaExceededError');
-      return orig.call(this, k, v);
-    };
-  });
+  await page.evaluate(() => { window.__sporFailWrites = true; }); // depolama dolu benzetimi
   await firstSetRow(page).locator('.set-check').click();
   await expect(page.locator('#save-error')).toBeVisible();
   await expect(page.locator('#save-error button')).toContainText('Dışa aktar');
@@ -68,7 +67,7 @@ test('H4: Geri al yalnızca kendi işlemini geri alır', async ({ page }) => {
   await page.locator('.toast-undo').click();
   const d = await stored(page);
   expect(d.measurements).toHaveLength(3);
-  expect(d.workoutLogs.x_press.find(e => e.date === '2026-12-07').sets[0].kg).toBe('70');
+  expect(d.sets.find(x => x.sessionId === 's_2026-12-07' && x.planItemId === 'x_press' && x.order === 0).kg).toBe(70);
 });
 
 test('H5: programdan silinen hareketin geçmişi Arşiv başlığında görünür', async ({ page }) => {
@@ -84,7 +83,7 @@ test('H5: programdan silinen hareketin geçmişi Arşiv başlığında görünü
   // Başka günde de olan hareket → geçmişi o grupta kalır
   await page.locator('#workout-exercise-list .edit-row', { hasText: 'Test Row' }).click();
   await page.locator('#sheet-body .big-btn.danger').click();
-  expect((await stored(page)).archivedExercises.x_ham.name).toBe('Test Hammer Curl');
+  expect((await stored(page)).exercises.find(e => e.name === 'Test Hammer Curl').archived).toBe(true);
   await page.locator('#nav-track').click();
   const arsiv = page.locator('.ex-acc', { hasText: 'ARŞİV' });
   await arsiv.locator('.ex-acc-head').click();
@@ -106,7 +105,8 @@ test('H6: ad değişince diğer günlerde de değiştir seçeneği', async ({ pa
   await expect(page.locator('#ex-rename-all')).toBeChecked();
   await page.locator('#sheet-save').click();
   const d = await stored(page);
-  expect(d.workoutTypes.legs.find(e => e.id === 'x_lat2').name).toBe('Test Lateral Raise DB');
+  expect(exName(d, 'legs', 'x_lat2')).toBe('Test Lateral Raise DB');
+  expect(exName(d, 'push', 'x_lat')).toBe('Test Lateral Raise DB');
 });
 
 test('H7: takviye silinince tik yanındakine kaymaz', async ({ page }) => {
@@ -127,8 +127,9 @@ test('H7: takviye silinince tik yanındakine kaymaz', async ({ page }) => {
 test('H8: tamamlanmamış setin kg değeri en ağır set sayılmaz', async ({ page }) => {
   await start(page);
   await firstSetRow(page).locator('.set-inp').nth(0).fill('200');
-  const d = await stored(page);
-  expect(d.workoutLogs.x_press.find(e => e.date === '2026-12-07').weight).toBeNull();
+  await page.locator('#nav-track').click();
+  const row = page.locator('.ex-item-head', { hasText: 'Test Chest Press' });
+  await expect(row.locator('.ex-item-last')).toHaveText('62.5 kg');
 });
 
 test('H9: sayı olmayan ve aralık dışı giriş reddedilir', async ({ page }) => {
@@ -139,8 +140,7 @@ test('H9: sayı olmayan ve aralık dışı giriş reddedilir', async ({ page }) 
   await firstSetRow(page).locator('.set-inp').nth(1).fill('9999');
   await expect(firstSetRow(page).locator('.set-inp').nth(1)).toHaveClass(/invalid/);
   const d = await stored(page);
-  const e = (d.workoutLogs.x_press || []).find(x => x.date === '2026-12-07');
-  expect(!e || (!e.sets[0].kg && !e.sets[0].reps)).toBe(true);
+  expect(d.sets.filter(x => x.sessionId === 's_2026-12-07' && (x.kg != null || x.reps != null))).toHaveLength(0);
 });
 
 test('eklenen set silinebilir', async ({ page }) => {
