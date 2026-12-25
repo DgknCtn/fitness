@@ -65,6 +65,7 @@ input,select,textarea{font-size:16px}
 .set-check{height:44px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);color:var(--muted);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .set-row.done .set-check{background:rgba(168,255,107,.18);border-color:rgba(168,255,107,.45);color:var(--supp)}
 .set-row.done .set-inp{color:var(--supp);border-color:rgba(168,255,107,.2)}
+.set-del{height:44px;width:44px;border-radius:10px;border:1px solid rgba(255,107,138,.25);background:rgba(255,107,138,.08);color:var(--push);font-size:20px;cursor:pointer}
 .set-add{width:100%;padding:10px;border-radius:10px;border:1px dashed rgba(255,255,255,.12);background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;margin-top:2px}
 .prev-hint{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:8px}
 
@@ -1060,6 +1061,25 @@ function addSet(date, exId) {
   renderHome();
 }
 
+// Programdaki set sayısının üstüne eklenen seti sil
+function removeSet(date, exId, j) {
+  const e = getLogEntry(exId, date);
+  if (!e || !e.sets[j]) {
+    // Henüz kaydı olmayan boş satır: yalnızca görünümden kalkar
+    if (e) { finalizeEntry(exId, e); saveData(); }
+    renderHome(); return;
+  }
+  withUndo(`Set ${j + 1} silindi`, () => {
+    const [st] = e.sets.splice(j, 1);
+    finalizeEntry(exId, e);
+    return () => {
+      const e2 = ensureLogEntry(exId, date);
+      e2.sets.splice(Math.min(j, e2.sets.length), 0, st);
+      finalizeEntry(exId, e2);
+    };
+  });
+}
+
 const expandedEx = new Set();
 function toggleExCard(key) {
   if (expandedEx.has(key)) expandedEx.delete(key); else expandedEx.add(key);
@@ -1252,7 +1272,9 @@ function renderWorkoutTab(ctx) {
         const s = sets[j] || {};
         const p = prevSets[j] || prevSets[prevSets.length - 1] || {};
         return `<div class="set-row${s.done ? ' done' : ''}">
-          <div class="set-lbl">${j + 1}</div>
+          ${j >= exTargetSets(ex)
+            ? `<button class="set-del" onclick="removeSet('${date}','${ex.id}',${j})" aria-label="Set ${j + 1} sil">×</button>`
+            : `<div class="set-lbl">${j + 1}</div>`}
           <input class="set-inp" type="text" inputmode="decimal" enterkeyhint="next" placeholder="${escapeHtml(p.kg || 'kg')}" value="${escapeHtml(s.kg || '')}" oninput="setField('${date}','${ex.id}',${j},'kg',this)">
           <input class="set-inp" type="text" inputmode="numeric" enterkeyhint="done" placeholder="${escapeHtml(p.reps || ex.reps || 'tekrar')}" value="${escapeHtml(s.reps || '')}" oninput="setField('${date}','${ex.id}',${j},'reps',this)">
           <button class="set-check" onclick="toggleSet('${date}','${ex.id}',${j})" aria-label="Set ${j + 1} tamam">✓</button>
