@@ -893,13 +893,18 @@ function num(v) {
   return isNaN(n) ? null : n;
 }
 
-// Geri alınabilir değişiklik: tüm veriyi anlık kopyala, değiştir, toast'ta "Geri al" sun
+// Geri alınabilir değişiklik: mutate işlemi yapar ve yalnızca o işlemi geri alan bir fonksiyon döndürür.
+// (Tüm verinin kopyasını geri yüklemek, bildirim ekrandayken girilen setleri de siliyordu: H4)
 function withUndo(msg, mutate) {
-  const snap = JSON.stringify(getData());
-  mutate(getData());
+  const undo = mutate(getData());
   saveData();
   refreshAll();
-  showToast(msg, () => { D = JSON.parse(snap); saveData(); refreshAll(); showToast('Geri alındı'); });
+  showToast(msg, () => { undo(getData()); saveData(); refreshAll(); showToast('Geri alındı'); });
+}
+// Silinen öğeyi aynı yerine (id'si yoksa) geri koy
+function reinsert(arr, idx, item) {
+  if (item.id != null && arr.some(x => x.id === item.id)) return;
+  arr.splice(Math.min(idx, arr.length), 0, item);
 }
 
 function toDateStr(date) {
@@ -1577,7 +1582,10 @@ function openAddExercise() { openEditExercise(-1); }
 function deleteExercise(idx) {
   closeSheet();
   const type = activeWorkoutType;
-  withUndo('Egzersiz silindi', d => d.workoutTypes[type].splice(idx, 1));
+  withUndo('Egzersiz silindi', d => {
+    const [ex] = d.workoutTypes[type].splice(idx, 1);
+    return d2 => reinsert(d2.workoutTypes[type], idx, ex);
+  });
 }
 
 // ── Schedule Edit ──
@@ -1664,7 +1672,10 @@ function addPillRow() {
 function deleteScheduleItem(idx) {
   closeSheet();
   const key = activeSchedTab==='train' ? 'trainSchedule' : 'restSchedule';
-  withUndo('Öğe silindi', d => d[key].splice(idx, 1));
+  withUndo('Öğe silindi', d => {
+    const [it] = d[key].splice(idx, 1);
+    return d2 => { reinsert(d2[key], idx, it); d2[key].sort((a,b)=>timeToMins(a.time)-timeToMins(b.time)); };
+  });
 }
 
 // ── Meal Edit ──
@@ -1736,7 +1747,10 @@ function openAddMeal() { openEditMeal(-1); }
 function deleteMeal(idx) {
   closeSheet();
   const key = activeMealTab==='train' ? 'trainMeals' : 'restMeals';
-  withUndo('Öğün silindi', d => d[key].splice(idx, 1));
+  withUndo('Öğün silindi', d => {
+    const [m] = d[key].splice(idx, 1);
+    return d2 => { reinsert(d2[key], idx, m); d2[key].sort((a,b)=>timeToMins(a.time)-timeToMins(b.time)); };
+  });
 }
 
 function saveMacros() {
@@ -1847,11 +1861,20 @@ function confirmResetProgress() {
   const today = todayStr();
   const n = Object.keys(getData().checks[today] || {}).length;
   if (!n) { showToast('Bugün işaretlenmiş öğe yok'); return; }
-  withUndo(`${n} tik sıfırlandı`, d => { delete d.checks[today]; });
+  withUndo(`${n} tik sıfırlandı`, d => {
+    const old = d.checks[today];
+    delete d.checks[today];
+    return d2 => { d2.checks[today] = { ...old, ...(d2.checks[today] || {}) }; };
+  });
 }
 
 function confirmResetAll() {
-  withUndo('Tüm veriler sıfırlandı', () => { D = defaultData(); D.checks = {}; D.settings = { restSec: 90 }; });
+  // Bu işlemin kendisi tüm veriyi değiştirdiği için geri alma tüm veriyi geri yükler
+  withUndo('Tüm veriler sıfırlandı', () => {
+    const snap = JSON.stringify(getData());
+    D = migrateData(defaultData()); D.checks = {}; D.settings = { restSec: 90 };
+    return () => { D = JSON.parse(snap); };
+  });
 }
 
 function exportData() {
@@ -2312,7 +2335,9 @@ function deleteMeasurement(idx) {
   closeSheet();
   withUndo('Ölçüm silindi', d => {
     const sorted = (d.measurements||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
-    d.measurements.splice(d.measurements.indexOf(sorted[idx]), 1);
+    const realIdx = d.measurements.indexOf(sorted[idx]);
+    const [m] = d.measurements.splice(realIdx, 1);
+    return d2 => reinsert(d2.measurements, realIdx, m);
   });
 }
 
