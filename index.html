@@ -287,6 +287,10 @@ input,select,textarea{font-size:16px}
 .f-row{display:flex;gap:8px}
 .f-row .f-input{flex:1}
 
+.f-check{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:10px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;font-size:14px;cursor:pointer;min-height:44px}
+.f-check input{width:20px;height:20px;flex-shrink:0;accent-color:var(--push);margin-top:1px}
+.f-check-sub{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+
 /* Pill editor */
 .pills-editor{display:flex;flex-direction:column;gap:6px;margin-top:4px}
 .pill-editor-row{display:flex;gap:6px;align-items:center}
@@ -1544,10 +1548,20 @@ function moveExercise(i, dir) {
 function openEditExercise(idx) {
   const d = getData();
   const ex = (d.workoutTypes[activeWorkoutType]||[])[idx]||{};
+  // Aynı adı taşıyan diğer günlerdeki hareketler (H6)
+  const sameNamed = [];
+  if (idx !== -1) Object.entries(d.workoutTypes).forEach(([tk, exs]) => (exs || []).forEach(o => {
+    if (o.id !== ex.id && o.name.toLowerCase().trim() === ex.name.toLowerCase().trim()) sameNamed.push({ tk, ex: o });
+  }));
   document.getElementById('sheet-title').textContent = idx===-1?'Egzersiz Ekle':'Egzersiz Düzenle';
   document.getElementById('sheet-body').innerHTML = `
     <label class="f-label">Egzersiz Adı</label>
-    <input class="f-input" id="ex-name" value="${escapeHtml(ex.name||'')}" placeholder="Bench Press, Squat...">
+    <input class="f-input" id="ex-name" value="${escapeHtml(ex.name||'')}" placeholder="Bench Press, Squat..."
+      oninput="document.getElementById('ex-rename-wrap')&&(document.getElementById('ex-rename-wrap').style.display=this.value.trim()!==this.defaultValue.trim()?'':'none')">
+    ${sameNamed.length ? `<label class="f-check" id="ex-rename-wrap" style="display:none">
+      <input type="checkbox" id="ex-rename-all" checked>
+      <span>Diğer günlerde de değiştir <span class="f-check-sub">(${escapeHtml(sameNamed.map(o => WORKOUT_TYPE_META[o.tk]?.name || o.tk).join(', '))}) · ortak geçmiş korunur</span></span>
+    </label>` : ''}
     <div class="f-row">
       <div style="flex:1"><label class="f-label">Set</label>
         <input class="f-input mono" id="ex-sets" type="text" inputmode="numeric" value="${escapeHtml(ex.sets||3)}"></div>
@@ -1572,6 +1586,12 @@ function openEditExercise(idx) {
     };
     if(idx===-1) d.workoutTypes[activeWorkoutType].push(obj);
     else d.workoutTypes[activeWorkoutType][idx]=obj;
+    const all = document.getElementById('ex-rename-all');
+    if (idx !== -1 && name !== ex.name && all && all.checked) {
+      sameNamed.forEach(o => { o.ex.name = name; });
+      const old = ex.name.toLowerCase().trim();
+      Object.values(d.archivedExercises).forEach(a => { if (a.name.toLowerCase().trim() === old) a.name = name; });
+    }
     saveData(); closeSheet(); refreshAll();
     showToast('✓ Kaydedildi');
   };
