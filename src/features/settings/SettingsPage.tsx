@@ -8,6 +8,7 @@ import { normalizeLegacy, defaultLegacy } from '../../domain/legacy';
 import { showToast } from '../../ui/toast';
 import { openSheet } from '../../ui/sheet';
 import { Icon } from '../../ui/icons';
+import { backupAgeText } from '../../domain/backup-reminder';
 import { getState } from '../../db/store';
 import { setsCsv, measurementsCsv } from '../../db/progress';
 
@@ -156,6 +157,7 @@ export function SettingsPage() {
           <div class="setting-group-title">VERİ AKTARIMI</div>
           <div class="setting-row stack">
             <div class="setting-sub sm">Verilerini telefon ↔ bilgisayar arasında taşımak için kullan.</div>
+            <div class="backup-age" id="backup-age">{backupAgeText(st.lastBackupAt, Date.now())}. 7 günde bir hatırlatılır.</div>
             <button class="big-btn primary flush with-icon" onClick={exportData}><Icon name="download" size={16} /> Yedeği indir</button>
             <button class="big-btn secondary flush with-icon" onClick={shareBackup}><Icon name="upload" size={16} /> Yedeği paylaş (Drive, Dosyalar)</button>
             <label class="big-btn secondary flush file-btn">

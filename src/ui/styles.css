@@ -577,3 +577,12 @@ button{font-family:inherit}
 .tinted.active{border-color:var(--c);color:var(--c)}
 .type-row.selected .edit-row-title{color:var(--c)}
 .badge.badge-lg,.badge.badge-md,.badge.tint-badge{display:inline-flex;align-items:center;gap:4px}
+
+/* ── FAZ 6: yedek hatırlatması ── */
+.backup-nudge{display:flex;align-items:center;gap:var(--sp-2);margin:8px 16px 0;padding:8px 8px 8px 12px;background:var(--accent-a08);border:1px solid var(--accent-a30);border-radius:var(--r-lg)}
+.bn-icon{color:var(--accent)}
+.bn-title{font-size:var(--fs-md);font-weight:700}
+.bn-sub{font-size:var(--fs-sm);color:var(--muted)}
+.bn-btn{min-height:var(--tap);min-width:var(--tap);border-radius:var(--r-md);border:1px solid var(--border);background:var(--surface-2);font-weight:800;font-size:var(--fs-md);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.bn-btn.primary{background:var(--accent);color:var(--on-accent);border:none;padding:0 14px}
+.backup-age{font-size:var(--fs-sm);color:var(--muted)}

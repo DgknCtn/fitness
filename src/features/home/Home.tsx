@@ -1,3 +1,4 @@
+import { BackupReminder } from '../../ui/BackupReminder';
 import { box, useBox } from '../../ui/signals';
 import { useStore } from '../../db/store';
 import { metaFor, dayStats, scheduleFor, typeKeyFor, defaultTypeKey } from '../../db/queries';
@@ -52,6 +53,7 @@ export function Home() {
           <div class="next-text" id="next-text">{nextText(s, date, t)}</div>
         </div>
       </div>
+      <BackupReminder />
       <DayTabs date={date} todayStr={t} />
       <div class="seg" id="home-seg" role="tablist">
         {([['workout', 'Antrenman', meta.isTraining ? `${st.wDone}/${st.wTotal}` : 'dinlenme'],

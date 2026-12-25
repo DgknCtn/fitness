@@ -115,6 +115,8 @@ export interface Settings {
   currentGymId?: string;
   lastBackupAt?: number;
   backupReminderDays?: number;
+  /** Yedek hatırlatması bu zamana kadar ertelendi */
+  backupSnoozeUntil?: number;
   notifications?: boolean;
   /** Haftanın günü → sabah/akşam antrenmanı (yoksa akşam) */
   slotDays?: Record<number, Slot>;

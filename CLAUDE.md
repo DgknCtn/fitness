@@ -28,4 +28,5 @@ Testleri çalıştır, 390×844 ekran görüntüsüne bak, çevrimdışı açıl
 - `src/domain`: saf hesaplar (DOM/DB yok), `tests/unit` ile test edilir
 - `src/db`: Dexie şeması, migrasyon (`spor_v3` → IndexedDB), bellek deposu, işlemler
 - `src/features/*`: ekranlar; `src/ui`: ortak bileşenler ve stiller
+- Görünüm: renk/boşluk/yazı/köşe yalnızca `src/ui/tokens.css`'ten; satır içi stil yok (dinamik değer `cvar()` ile CSS değişkeni olarak geçer). İkonlar `src/ui/icons.tsx`, emoji kullanılmaz. Tek vurgu `--accent`; gün tipi renkleri yalnızca etiket ve grafikte.
 - Şema değişikliği: `src/db/db.ts` içine yeni `version(n)` ekle, eskisini silme.
