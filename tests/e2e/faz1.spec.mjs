@@ -11,7 +11,7 @@ async function start(page, data = fixture('spor_v3.sample.json')) {
 }
 async function importFile(page, obj) {
   await page.locator('#nav-settings').click();
-  await page.locator('input[type=file]').setInputFiles({
+  await page.locator('#page-settings input[type=file]').setInputFiles({
     name: 'yedek.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(obj)),
   });
 }

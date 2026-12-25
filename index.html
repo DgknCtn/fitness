@@ -361,6 +361,13 @@ input,select,textarea{font-size:16px}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .toast.show.has-undo{pointer-events:auto}
 
+/* KURTARMA / KAYIT HATASI */
+.recovery{position:fixed;inset:0;z-index:1000;background:rgba(10,10,15,.96);display:none;align-items:center;justify-content:center;padding:24px}
+.recovery.show{display:flex}
+.recovery-box{max-width:420px;width:100%}
+.recovery-title{font-size:22px;font-weight:800;margin-bottom:10px;color:var(--drug)}
+.recovery-text{font-size:14px;color:var(--muted);line-height:1.5;margin-bottom:18px}
+
 /* TYPE PICKER */
 .day-header-badge{gap:6px}
 .badge:active{opacity:.7}
@@ -569,6 +576,18 @@ input,select,textarea{font-size:16px}
 
 <div class="toast" id="toast"></div>
 
+<div class="recovery" id="recovery" role="alertdialog" aria-labelledby="recovery-title">
+  <div class="recovery-box">
+    <div class="recovery-title" id="recovery-title">Kayıt okunamadı</div>
+    <div class="recovery-text">Cihazdaki veri bozuk görünüyor. Hiçbir şey silinmedi: bozuk kaydın bir kopyası cihazda saklandı. Yedeğin varsa içe aktar; yoksa bozuk kaydı indirip saklayabilirsin.</div>
+    <label class="big-btn primary" style="display:block;text-align:center">⬇ Yedekten içe aktar
+      <input type="file" accept=".json" style="display:none" onchange="importData(event)">
+    </label>
+    <button class="big-btn secondary" onclick="downloadCorrupt()">Bozuk kaydı indir</button>
+    <button class="big-btn danger" onclick="recoveryStartFresh()">Boş veriyle başla</button>
+  </div>
+</div>
+
 <script>
 // ─── DEFAULTS ────────────────────────────────────────────────────────────────
 const STORAGE_KEY = 'spor_v3';
@@ -776,7 +795,24 @@ function migrateData(p) {
 function getData() {
   if (D) return D;
   const raw = localStorage.getItem(STORAGE_KEY);
-  let parsed = raw == null ? defaultData() : JSON.parse(raw);
+  let parsed;
+  if (raw == null) parsed = defaultData();
+  else {
+    try { parsed = JSON.parse(raw); } catch { parsed = undefined; }
+    if (!isObj(parsed)) {
+      // Okunamayan kayıt: üstüne yazma, kopyasını sakla, kurtarma ekranı göster
+      storageLocked = true;
+      corruptRaw = raw;
+      const exists = Object.keys(localStorage).some(k => k.startsWith(STORAGE_KEY + '_corrupt_') && localStorage.getItem(k) === raw);
+      if (!exists) {
+        const n = new Date(), p2 = x => String(x).padStart(2, '0');
+        const stamp = `${toDateStr(n)}_${p2(n.getHours())}${p2(n.getMinutes())}${p2(n.getSeconds())}`;
+        try { localStorage.setItem(`${STORAGE_KEY}_corrupt_${stamp}`, raw); } catch {}
+      }
+      D = migrateData(defaultData());
+      return D;
+    }
+  }
   // Migration: tik durumları ayrı localStorage anahtarlarındaydı (pill_<tarih>_<id>_<i>)
   // → D.checks içine taşı, böylece dışa/içe aktarmaya dahil olur. weight_* artık kullanılmıyor.
   const stale = [];
@@ -801,7 +837,32 @@ function getData() {
   }
   return D;
 }
-function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(getData())); }
+// Kayıt okunamadıysa kullanıcı karar verene kadar depoya yazılmaz (H2)
+let storageLocked = false, corruptRaw = null;
+function saveData() {
+  if (storageLocked) return;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(getData()));
+}
+
+// ─── KURTARMA EKRANI ─────────────────────────────────────────────────────────
+function showRecovery() {
+  document.getElementById('recovery').classList.add('show');
+}
+function downloadCorrupt() {
+  const blob = new Blob([corruptRaw || ''], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `spor-bozuk-kayit-${todayStr()}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function recoveryStartFresh() {
+  storageLocked = false;
+  saveData();
+  document.getElementById('recovery').classList.remove('show');
+  refreshAll();
+  showToast('Boş veriyle başlandı. Bozuk kayıt cihazda saklı.');
+}
 
 // Türkçe klavyede ondalık virgül gelir → nokta
 function num(v) {
@@ -2251,6 +2312,8 @@ function saveQuickWeight() {
 
 // ─── INIT ─────────────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded',()=>{
+  getData();
+  if (storageLocked) showRecovery();
   const now = new Date();
   const todayDow = now.getDay();
   const todayDateStr = toDateStr(now);
