@@ -268,8 +268,10 @@ function refreshArchived(exId: string) {
 
 export interface ItemForm {
   name: string; sets: number; repMin: number; repMax: number; targetRir?: string; note?: string;
-  restSec?: number; supersetGroup?: string; increment?: number; equipment?: Exercise['equipment']; muscle?: string;
+  restSec?: number; increment?: number; equipment?: Exercise['equipment']; muscle?: string;
   renameAll: boolean;
+  /** undefined: değiştirme */
+  supersetWithNext?: boolean;
 }
 
 export function saveTemplateItem(tk: TypeKey, idx: number, f: ItemForm) {
@@ -322,10 +324,28 @@ export function saveTemplateItem(tk: TypeKey, idx: number, f: ItemForm) {
   if (f.targetRir) item.targetRir = f.targetRir;
   if (f.note) item.note = f.note;
   if (f.restSec) item.restSec = f.restSec;
-  if (f.supersetGroup) item.supersetGroup = f.supersetGroup;
+  if (old?.supersetGroup) item.supersetGroup = old.supersetGroup;
   if (old) tpl.items[idx] = item; else tpl.items.push(item);
+  if (f.supersetWithNext !== undefined) setSuperset(tpl.items, tpl.items.indexOf(item), f.supersetWithNext);
   touch('templates', tk);
   if (old && old.exerciseId !== exerciseId) refreshArchived(old.exerciseId);
+}
+
+/** i. hareketi sonrakiyle süperset yap / ayır. Tek kalan grup üyesinin grubu kalkar. */
+function setSuperset(items: TemplateItem[], i: number, on: boolean) {
+  const it = items[i], next = items[i + 1];
+  if (on && next) {
+    const g = it.supersetGroup || next.supersetGroup || it.id;
+    it.supersetGroup = g; next.supersetGroup = g;
+  } else if (!on && it.supersetGroup && next?.supersetGroup === it.supersetGroup) {
+    // grubu buradan böl: sonraki ve sonrası yeni gruba
+    const g = it.supersetGroup, ng = next.id;
+    for (let k = i + 1; k < items.length && items[k].supersetGroup === g; k++) items[k].supersetGroup = ng;
+  }
+  // tek üyeli grupları temizle
+  const count = new Map<string, number>();
+  items.forEach(x => { if (x.supersetGroup) count.set(x.supersetGroup, (count.get(x.supersetGroup) || 0) + 1); });
+  items.forEach(x => { if (x.supersetGroup && count.get(x.supersetGroup)! < 2) delete x.supersetGroup; });
 }
 
 export function deleteTemplateItem(tk: TypeKey, idx: number): Undo {
@@ -403,4 +423,37 @@ export async function replaceData(data: DataV4): Promise<DataV4> {
   const before = clone(toData());
   await replaceAll(data);
   return before;
+}
+
+// ── Faz 3 ──
+/** Öneriyi boş ve tamamlanmamış setlere yaz */
+export function applySuggestion(date: string, item: TemplateItem, kg: number, reps: number[]) {
+  const ses = ensureSession(date);
+  for (let j = 0; j < Math.max(item.sets, reps.length); j++) {
+    const st = findSet(ses, item, j) || newSet(ses, item, j);
+    if (st.done || st.kind === 'warmup') continue;
+    if (st.kg == null) st.kg = kg;
+    if (st.reps == null) st.reps = reps[j] ?? reps[reps.length - 1];
+    touch('sets', st.id);
+  }
+  syncPlan(ses);
+}
+
+export function setExerciseNote(exerciseId: string, note: string) {
+  const ex = getState().exercises[exerciseId];
+  if (!ex) return;
+  if (note) ex.note = note; else delete ex.note;
+  touch('exercises', ex.id);
+}
+
+/** Programdaki ve (varsa) o günün planındaki hareket satırını güncelle */
+export function updateItem(date: string, itemId: string, patch: Partial<TemplateItem>) {
+  const s = getState();
+  for (const t of Object.values(s.templates)) {
+    const it = t.items.find(i => i.id === itemId);
+    if (it) { Object.assign(it, patch); touch('templates', t.id); }
+  }
+  const ses = sessionFor(s, date);
+  const pi = ses?.plan.find(i => i.id === itemId);
+  if (ses && pi) { Object.assign(pi, patch); touch('sessions', ses.id); }
 }

@@ -4,7 +4,10 @@ import { currentPage, switchPage, type Page } from './ui/nav';
 import { Sheet } from './ui/sheet';
 import { Toast } from './ui/toast';
 import { RestTimer } from './ui/timer';
-import { onSaveError, ui } from './db/store';
+import { onSaveError, ui, useStore } from './db/store';
+import { sessionFor } from './db/queries';
+import { useWakeLock } from './ui/wakelock';
+import { today } from './ui/common';
 import { Home } from './features/home/Home';
 import { TrackPage } from './features/progress/TrackPage';
 import { EditPage } from './features/edit/EditPage';
@@ -26,6 +29,14 @@ function SaveError() {
       <button onClick={exportData}>Dışa aktar</button>
     </div>
   );
+}
+
+/** Bugünkü antrenman sürerken ekran açık kalır */
+function KeepAwake() {
+  const s = useStore();
+  const ses = sessionFor(s, useBox(today));
+  useWakeLock(!!ses?.startedAt && !ses.finishedAt);
+  return null;
 }
 
 export function App() {
@@ -50,6 +61,7 @@ export function App() {
       <Sheet />
       <Toast />
       <SaveError />
+      <KeepAwake />
     </>
   );
 }
