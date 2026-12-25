@@ -700,44 +700,103 @@ function defaultData() {
 
 // ─── DATA LAYER ───────────────────────────────────────────────────────────────
 let D = null;
-function getData() {
-  if (D) return D;
-  try { D = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultData(); }
-  catch { D = defaultData(); }
-  // Migration: old format keyed workouts by day-of-week number
-  if (D.workouts && !D.workoutTypes) {
-    D.workoutTypes = {
-      push:      D.workouts[1] || [],
-      pull:      D.workouts[2] || [],
-      legs:      D.workouts[3] || [],
-      pull2legs: D.workouts[6] || [],
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+
+// Yedeğin iç yapısını denetle. Geçersizse hata açıklaması, geçerliyse null döner.
+function validateBackup(p) {
+  if (!isObj(p)) return 'Geçersiz yedek dosyası';
+  const schema = {
+    days: isObj, workoutTypes: isObj, workouts: isObj, macros: isObj, dateWorkoutType: isObj,
+    workoutLogs: isObj, trainSchedule: Array.isArray, restSchedule: Array.isArray,
+    trainMeals: Array.isArray, restMeals: Array.isArray, measurements: Array.isArray,
+    checks: isObj, settings: isObj, archivedExercises: isObj,
+  };
+  const present = Object.keys(schema).filter(k => k in p);
+  if (!present.length) return 'Yedek dosyası tanınmadı';
+  const bad = present.find(k => !schema[k](p[k]));
+  if (bad) return `Yedekte "${bad}" alanı bozuk`;
+  const exList = v => Array.isArray(v) && v.every(ex => isObj(ex) && typeof ex.name === 'string' && ex.id != null);
+  if (p.workoutTypes && !Object.values(p.workoutTypes).every(exList)) return 'Yedekte egzersiz listesi bozuk';
+  if (p.workouts && !Object.values(p.workouts).every(exList)) return 'Yedekte egzersiz listesi bozuk';
+  if (p.days && !Object.values(p.days).every(isObj)) return 'Yedekte gün listesi bozuk';
+  for (const k of ['trainSchedule', 'restSchedule'])
+    if (p[k] && !p[k].every(it => isObj(it) && Array.isArray(it.pills || []))) return 'Yedekte zamanlama bozuk';
+  for (const k of ['trainMeals', 'restMeals'])
+    if (p[k] && !p[k].every(isObj)) return 'Yedekte öğün listesi bozuk';
+  if (p.measurements && !p.measurements.every(m => isObj(m) && typeof m.date === 'string')) return 'Yedekte ölçümler bozuk';
+  if (p.workoutLogs && !Object.values(p.workoutLogs).every(arr => Array.isArray(arr) && arr.every(e => isObj(e) && typeof e.date === 'string')))
+    return 'Yedekte antrenman kayıtları bozuk';
+  return null;
+}
+
+// Eski biçimleri taşı, eksik alanları varsayılanla tamamla. Gelen nesneyi yerinde değiştirir.
+function migrateData(p) {
+  const def = defaultData();
+  // Eski biçim: egzersizler haftanın gününe göre tutuluyordu
+  if (isObj(p.workouts) && !isObj(p.workoutTypes)) {
+    p.workoutTypes = {
+      push:      p.workouts[1] || [],
+      pull:      p.workouts[2] || [],
+      legs:      p.workouts[3] || [],
+      pull2legs: p.workouts[6] || [],
       rest:      [],
     };
-    D.dateWorkoutType = {};
+    p.dateWorkoutType = {};
     const typeKeyMap = {0:'rest',1:'push',2:'pull',3:'legs',4:'rest',5:'rest',6:'pull2legs'};
-    Object.entries(typeKeyMap).forEach(([dow,tk]) => { if (D.days[dow]) D.days[dow].typeKey = tk; });
-    delete D.workouts;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(D));
+    if (isObj(p.days)) Object.entries(typeKeyMap).forEach(([dow,tk]) => { if (isObj(p.days[dow])) p.days[dow].typeKey = tk; });
   }
-  if (!D.dateWorkoutType) D.dateWorkoutType = {};
-  if (!D.workoutTypes)    D.workoutTypes = { push:[], pull:[], legs:[], pull2legs:[], rest:[] };
-  if (!D.workoutLogs)     D.workoutLogs = {};
-  if (!D.measurements)    D.measurements = [];
-  if (!D.settings)        D.settings = { restSec: 90 };
+  delete p.workouts;
+  if (!isObj(p.days)) p.days = def.days;
+  for (let dow = 0; dow < 7; dow++) {
+    if (!isObj(p.days[dow])) p.days[dow] = def.days[dow];
+    if (!WORKOUT_TYPE_META[p.days[dow].typeKey]) p.days[dow].typeKey = def.days[dow].typeKey;
+  }
+  if (!isObj(p.workoutTypes)) p.workoutTypes = {};
+  Object.keys(WORKOUT_TYPE_META).forEach(k => { if (!Array.isArray(p.workoutTypes[k])) p.workoutTypes[k] = []; });
+  for (const k of ['trainSchedule', 'restSchedule', 'trainMeals', 'restMeals'])
+    if (!Array.isArray(p[k])) p[k] = def[k];
+  [...p.trainSchedule, ...p.restSchedule].forEach(it => {
+    if (!it.id) it.id = uid();
+    if (!Array.isArray(it.pills)) it.pills = [];
+  });
+  [...p.trainMeals, ...p.restMeals].forEach(m => { if (!m.id) m.id = uid(); });
+  if (!isObj(p.macros)) p.macros = def.macros;
+  for (const k of ['train', 'rest']) if (!isObj(p.macros[k])) p.macros[k] = def.macros[k];
+  if (!isObj(p.dateWorkoutType)) p.dateWorkoutType = {};
+  if (!Array.isArray(p.measurements)) p.measurements = [];
+  if (!isObj(p.workoutLogs)) p.workoutLogs = {};
+  Object.keys(p.workoutLogs).forEach(k => { if (!Array.isArray(p.workoutLogs[k])) delete p.workoutLogs[k]; });
+  if (!isObj(p.checks)) p.checks = {};
+  if (!isObj(p.settings)) p.settings = {};
+  if (typeof p.settings.restSec !== 'number') p.settings.restSec = 90;
+  if (!isObj(p.archivedExercises)) p.archivedExercises = {};
+  return p;
+}
+
+function getData() {
+  if (D) return D;
+  const raw = localStorage.getItem(STORAGE_KEY);
+  let parsed = raw == null ? defaultData() : JSON.parse(raw);
   // Migration: tik durumları ayrı localStorage anahtarlarındaydı (pill_<tarih>_<id>_<i>)
   // → D.checks içine taşı, böylece dışa/içe aktarmaya dahil olur. weight_* artık kullanılmıyor.
-  if (!D.checks) {
-    D.checks = {};
-    const stale = [];
+  const stale = [];
+  if (!parsed.checks) {
+    parsed.checks = {};
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       const m = k && k.match(/^pill_(\d{4}-\d{2}-\d{2})_(.+)$/);
       if (m) {
-        if (localStorage.getItem(k) === '1') (D.checks[m[1]] = D.checks[m[1]] || {})[m[2]] = 1;
+        if (localStorage.getItem(k) === '1') (parsed.checks[m[1]] = parsed.checks[m[1]] || {})[m[2]] = 1;
         stale.push(k);
       } else if (k && k.startsWith('weight_')) stale.push(k);
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(D));
+  }
+  const before = JSON.stringify(parsed);
+  D = migrateData(parsed);
+  if (raw == null || JSON.stringify(D) !== before || stale.length) {
+    // Şema değişikliğinden önce ham kaydın kopyası
+    if (raw != null) try { localStorage.setItem(STORAGE_KEY + '_pre_migration', raw); } catch {}
+    saveData();
     stale.forEach(k => localStorage.removeItem(k));
   }
   return D;
@@ -1737,26 +1796,20 @@ function importData(e) {
       showToast('Hata: Dosya okunamadı (geçersiz JSON)');
       return;
     }
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      showToast('Hata: Geçersiz yedek dosyası');
-      return;
-    }
-    // Şema doğrulaması: beklenen alanların tipleri tutmalı
-    const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
-    const schema = {
-      days: isObj, workoutTypes: isObj, macros: isObj, dateWorkoutType: isObj,
-      workoutLogs: isObj, trainSchedule: Array.isArray, restSchedule: Array.isArray,
-      trainMeals: Array.isArray, restMeals: Array.isArray, measurements: Array.isArray,
-      checks: isObj, settings: isObj,
-    };
-    const present = Object.keys(schema).filter(k => k in parsed);
-    if (!present.length || present.some(k => !schema[k](parsed[k]))) {
-      showToast('Hata: Yedek dosyası tanınmadı');
-      return;
-    }
+    const err = validateBackup(parsed);
+    if (err) { showToast('Hata: ' + err); return; }
     // Eski yedeklerde checks yok: boş başlat ki migrasyon cihazdaki eski anahtarları karıştırmasın
     if (!parsed.checks) parsed.checks = {};
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+    migrateData(parsed);
+    try {
+      // Üzerine yazmadan önce mevcut veriyi sakla
+      const cur = localStorage.getItem(STORAGE_KEY);
+      if (cur != null) localStorage.setItem(STORAGE_KEY + '_backup', cur);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+    } catch {
+      showToast('Hata: Yedek kaydedilemedi (depolama dolu olabilir)');
+      return;
+    }
     D = null;
     showToast('✓ Veri içe aktarıldı, yeniden yükleniyor...');
     setTimeout(() => location.reload(), 1500);
