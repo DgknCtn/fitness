@@ -967,7 +967,8 @@ function ensureLogEntry(exId, date) {
   return e;
 }
 function finalizeEntry(exId, e) {
-  const kgs = e.sets.map(s => num(s.kg)).filter(n => n != null);
+  // Yalnızca tamamlanan setler "en ağır set" sayılır (H8)
+  const kgs = e.sets.filter(s => s.done).map(s => num(s.kg)).filter(n => n != null);
   e.weight = kgs.length ? Math.max(...kgs) : null;
   if (e.sets.every(s => !s.done && !s.kg && !s.reps)) {
     const arr = getData().workoutLogs[exId];
