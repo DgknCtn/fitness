@@ -9,6 +9,16 @@ import { hex } from '../../ui/common';
 import { openSheet, closeSheet } from '../../ui/sheet';
 import { showToast } from '../../ui/toast';
 import { LineChart, Spark } from './Chart';
+import { Summary } from './Summary';
+import { Calendar } from './Calendar';
+import { seriesFor, recordsFor, weightTrend } from '../../db/progress';
+import { today } from '../../ui/common';
+import { addDays } from '../../domain/dates';
+import { fmtVolume } from '../workout/WorkoutBar';
+
+type TrackTab = 'summary' | 'calendar' | 'exercises' | 'body';
+export const trackTab = box<TrackTab>('summary');
+const TABS: [TrackTab, string][] = [['summary', 'Özet'], ['calendar', 'Takvim'], ['exercises', 'Hareketler'], ['body', 'Vücut']];
 
 export const METRICS: { key: MetricKey; label: string; unit: string; color: string }[] = [
   { key: 'kilo', label: 'Kilo', unit: 'kg', color: '#ff6b8a' },
@@ -30,40 +40,50 @@ export const sortedMeasurements = (s: State) => Object.values(s.measurements).so
 export function TrackPage() {
   const s = useStore();
   const entries = sortedMeasurements(s);
+  const tab = useBox(trackTab);
   return (
     <div class="page active" id="page-track">
       <div class="header">
-        <div class="header-left"><h1>ÖLÇÜM</h1><div class="date-str" id="track-date-str">İLERLEME TAKİBİ</div></div>
+        <div class="header-left"><h1>GELİŞİM</h1><div class="date-str" id="track-date-str">İLERLEME TAKİBİ</div></div>
         <div class="header-right">
           <button class="notif-btn" onClick={() => openMeasurementSheet(null)} style={{ color: 'var(--supp)', borderColor: 'rgba(168,255,107,.3)' }}>+ Ekle</button>
         </div>
       </div>
+      <div class="seg track-seg" id="track-seg" role="tablist">
+        {TABS.map(([k, label]) => (
+          <button key={k} class={`seg-btn${tab === k ? ' active' : ''}`} data-tab={k} role="tab" aria-selected={tab === k}
+            onClick={() => trackTab.set(k)}>{label}</button>
+        ))}
+      </div>
       <div class="track-content">
-        <QuickWeight />
-        <StatStrip entries={entries} />
-        <MetricChart entries={entries} />
-        <div class="history-header" style={{ marginTop: '6px' }}><div class="history-title">KAYITLAR</div></div>
-        <div id="measure-history">
-          {[...entries].reverse().map(e => (
-            <button key={e.id} class="measure-entry" style={{ width: '100%', textAlign: 'left' }} onClick={() => openMeasurementSheet(e.id)}>
-              <div class="measure-entry-top">
-                <div>
-                  <div class="measure-date">{fmtDateLong(e.date)}</div>
-                  <div class="measure-weight">{e.kilo ?? '—'} <span class="measure-weight-lbl">kg</span></div>
-                  {e.notes && <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '4px' }}>{e.notes}</div>}
+        {tab === 'summary' && <Summary />}
+        {tab === 'calendar' && <Calendar />}
+        {tab === 'exercises' && <ExerciseProgress />}
+        {tab === 'body' && <>
+          <QuickWeight />
+          <StatStrip entries={entries} />
+          <MetricChart entries={entries} />
+          <div class="history-header" style={{ marginTop: '6px' }}><div class="history-title">KAYITLAR</div></div>
+          <div id="measure-history">
+            {[...entries].reverse().map(e => (
+              <button key={e.id} class="measure-entry" style={{ width: '100%', textAlign: 'left' }} onClick={() => openMeasurementSheet(e.id)}>
+                <div class="measure-entry-top">
+                  <div>
+                    <div class="measure-date">{fmtDateLong(e.date)}</div>
+                    <div class="measure-weight">{e.kilo ?? '—'} <span class="measure-weight-lbl">kg</span></div>
+                    {e.notes && <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '4px' }}>{e.notes}</div>}
+                  </div>
+                  <div style={{ color: 'var(--dim)', fontSize: '18px' }}>›</div>
                 </div>
-                <div style={{ color: 'var(--dim)', fontSize: '18px' }}>›</div>
-              </div>
-              {METRICS.some(m => m.key !== 'kilo' && e[m.key] != null) && (
-                <div class="measure-tags">
-                  {METRICS.filter(m => m.key !== 'kilo' && e[m.key] != null).map(m => <span key={m.key} class="measure-tag">{m.label}: {e[m.key]}{m.unit}</span>)}
-                </div>
-              )}
-            </button>
-          ))}
-        </div>
-        <div class="history-header" style={{ marginTop: '18px' }}><div class="history-title">EGZERSİZ İLERLEMESİ</div></div>
-        <ExerciseProgress />
+                {METRICS.some(m => m.key !== 'kilo' && e[m.key] != null) && (
+                  <div class="measure-tags">
+                    {METRICS.filter(m => m.key !== 'kilo' && e[m.key] != null).map(m => <span key={m.key} class="measure-tag">{m.label}: {e[m.key]}{m.unit}</span>)}
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+        </>}
       </div>
     </div>
   );
@@ -87,6 +107,8 @@ function QuickWeight() {
 }
 
 function StatStrip({ entries }: { entries: Measurement[] }) {
+  const s = useStore();
+  const wt = weightTrend(s, useBox(today));
   const last = entries[entries.length - 1], prev = entries[entries.length - 2];
   if (!last) {
     return (
@@ -108,9 +130,9 @@ function StatStrip({ entries }: { entries: Measurement[] }) {
         <div class={`stat-delta ${dCls}`}>{dStr}</div>
       </div>
       <div class="stat-card">
-        <div class="stat-val" style={{ fontSize: '20px' }}>{fmtDate(last.date)}</div>
-        <div class="stat-lbl">tarih</div>
-        <div class="stat-delta same" style={{ fontSize: '11px' }}>{entries.length} kayıt</div>
+        <div class="stat-val">{wt.lastAvg != null ? fmtKg(wt.lastAvg) : '—'}</div>
+        <div class="stat-lbl">kg · 7 gün ort.</div>
+        <div class="stat-delta same" style={{ fontSize: '11px' }}>{wt.weeklyChange != null ? `haftalık ${wt.weeklyChange > 0 ? '+' : ''}${wt.weeklyChange} kg` : `${fmtDate(last.date)} · ${entries.length} kayıt`}</div>
       </div>
     </div>
   );
@@ -119,7 +141,8 @@ function StatStrip({ entries }: { entries: Measurement[] }) {
 function MetricChart({ entries }: { entries: Measurement[] }) {
   const key = useBox(activeMetric);
   const m = METRICS.find(x => x.key === key)!;
-  const valid = entries.filter(e => e[m.key] != null).slice(-14);
+  const valid = entries.filter(e => e[m.key] != null).slice(-30);
+  const avg = weightTrend(useStore(), useBox(today)).avg;
   const vals = valid.map(e => e[m.key]!);
   return (
     <>
@@ -136,7 +159,8 @@ function MetricChart({ entries }: { entries: Measurement[] }) {
         </div>
         <div id="chart-area">
           {valid.length < 2 ? <div class="chart-empty">En az 2 ölçüm gerekli</div>
-            : <LineChart id={m.key} color={m.color} points={valid.map(e => ({ date: e.date, v: e[m.key]! }))} />}
+            : <LineChart id={m.key} color={m.color} points={valid.map(e => ({ date: e.date, v: e[m.key]! }))}
+              avg={m.key === 'kilo' ? avg.filter(p => p.date >= valid[0].date) : undefined} />}
         </div>
       </div>
     </>
@@ -243,17 +267,37 @@ export function Delta({ logs }: { logs: ExLog[] }) {
   return <span style={{ color: 'var(--muted)' }}>—</span>;
 }
 
+type ExMetric = 'top' | 'e1rm' | 'volume';
+const exMetric = box<ExMetric>('top');
+const exRange = box<'1m' | '3m' | 'all'>('3m');
+
 export function ExDetail({ logs, color, id }: { logs: ExLog[]; color: string; id: string }) {
-  if (logs.length < 2) {
-    return <>
-      <div class="chart-empty">{logs.length === 0 ? 'Henüz kayıt yok — Bugün › Antrenman sekmesinde set gir' : 'Grafik için en az 2 kayıt gerekli'}</div>
-      {logs.length > 0 && <LogList logs={logs} color={color} />}
-    </>;
-  }
-  const w = logs.map(l => l.weight);
+  const s = useStore();
+  const t = useBox(today);
+  const metric = useBox(exMetric), range = useBox(exRange);
+  if (logs.length === 0) return <div class="chart-empty">Henüz kayıt yok — Bugün › Antrenman sekmesinde set gir</div>;
+  const rec = recordsFor(s, id);
+  const from = range === '1m' ? addDays(t, -30) : range === '3m' ? addDays(t, -91) : '';
+  const series = seriesFor(s, id).filter(p => p.date >= from);
+  const pts = series.map(p => ({ date: p.date, v: metric === 'top' ? p.topKg : metric === 'e1rm' ? p.e1rm : p.volume }))
+    .filter((p): p is { date: string; v: number } => p.v != null);
+  const fmt = metric === 'volume' ? (v: number) => Math.round(v).toLocaleString('tr-TR') : (v: number) => fmtKg(Math.round(v * 10) / 10);
   return <>
-    <div class="chart-range" style={{ textAlign: 'right', marginBottom: '4px' }}>{Math.min(...w)} – {Math.max(...w)} kg</div>
-    <LineChart id={'ex' + id} color={color} points={logs.map(l => ({ date: l.date, v: l.weight }))} />
+    <div class="pr-strip">
+      <div class="pr-cell"><div class="pr-v">{rec.maxKg ? `${fmtKg(rec.maxKg.kg)}×${rec.maxKg.reps}` : '—'}</div><div class="pr-l">en ağır</div></div>
+      <div class="pr-cell"><div class="pr-v">{rec.bestE1rm ? fmtKg(rec.bestE1rm.value) : '—'}</div><div class="pr-l">tahmini 1RM</div></div>
+      <div class="pr-cell"><div class="pr-v">{rec.repsAtKg.slice(0, 3).map(r => `${fmtKg(r.kg)}×${r.reps}`).join(' ') || '—'}</div><div class="pr-l">kiloya göre en çok tekrar</div></div>
+    </div>
+    <div class="chip-row">
+      {([['top', 'En ağır'], ['e1rm', '1RM'], ['volume', 'Hacim']] as const).map(([k, l]) =>
+        <button key={k} class={`mini-chip${metric === k ? ' on' : ''}`} aria-pressed={metric === k} onClick={() => exMetric.set(k)}>{l}</button>)}
+      <span class="chip-gap" />
+      {([['1m', '1 ay'], ['3m', '3 ay'], ['all', 'Tümü']] as const).map(([k, l]) =>
+        <button key={k} class={`mini-chip${range === k ? ' on' : ''}`} aria-pressed={range === k} onClick={() => exRange.set(k)}>{l}</button>)}
+    </div>
+    {pts.length < 2 ? <div class="chart-empty">Bu aralıkta grafik için en az 2 kayıt gerekli</div>
+      : <LineChart id={'ex' + id + metric} color={color} points={pts} fmt={fmt} />}
+    {metric === 'volume' && pts.length > 0 && <div class="trend-foot">Son hacim: {fmtVolume(pts[pts.length - 1].v)}</div>}
     <LogList logs={logs} color={color} />
   </>;
 }

@@ -7,6 +7,7 @@ import { convertLegacy } from '../../domain/convert';
 import { normalizeLegacy, defaultLegacy } from '../../domain/legacy';
 import { showToast } from '../../ui/toast';
 import { getState } from '../../db/store';
+import { setsCsv, measurementsCsv } from '../../db/progress';
 
 export function downloadBackup(name = `spor-yedek-${todayStr()}.json`) {
   const json = JSON.stringify(makeBackup(toData()), null, 1);
@@ -16,6 +17,14 @@ export function downloadBackup(name = `spor-yedek-${todayStr()}.json`) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   updateSettings({ lastBackupAt: Date.now() });
+}
+
+export function downloadText(text: string, name: string, type = 'text/csv;charset=utf-8') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 export function exportData() {
@@ -130,6 +139,10 @@ export function SettingsPage() {
               ⬇ Veriyi İçe Aktar
               <input type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={onImportChange} />
             </label>
+            <div class="f-row">
+              <button class="big-btn secondary" id="csv-sets" style={{ margin: 0 }} onClick={() => { downloadText(setsCsv(getState()), `spor-setler-${todayStr()}.csv`); showToast('✓ Setler CSV indirildi'); }}>Setler CSV</button>
+              <button class="big-btn secondary" id="csv-measure" style={{ margin: 0 }} onClick={() => { downloadText(measurementsCsv(getState()), `spor-olcumler-${todayStr()}.csv`); showToast('✓ Ölçümler CSV indirildi'); }}>Ölçümler CSV</button>
+            </div>
           </div>
         </div>
 

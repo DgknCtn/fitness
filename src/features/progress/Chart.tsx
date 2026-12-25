@@ -3,8 +3,10 @@ import { parseDate } from '../../domain/dates';
 export interface Pt { date: string; v: number }
 
 /** Çizgi grafik. Noktalar gerçek tarihe göre yerleşir (eşit aralıklı değil). */
-export function LineChart({ points, color, id, avg }: { points: Pt[]; color: string; id: string; avg?: Pt[] }) {
-  const W = 320, H = 130, PL = 38, PR = 10, PT = 10, PB = 28;
+const defFmt = (v: number) => Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('tr-TR') : v.toFixed(1);
+
+export function LineChart({ points, color, id, avg, fmt = defFmt }: { points: Pt[]; color: string; id: string; avg?: Pt[]; fmt?: (v: number) => string }) {
+  const W = 320, H = 138, PL = 38, PR = 14, PT = 18, PB = 28;
   const cW = W - PL - PR, cH = H - PT - PB;
   const vals = points.map(p => p.v).concat((avg || []).map(p => p.v));
   const minV = Math.min(...vals), maxV = Math.max(...vals);
@@ -29,7 +31,7 @@ export function LineChart({ points, color, id, avg }: { points: Pt[]; color: str
   const label = 'rgba(240,240,248,.35)';
   return (
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img"
-      aria-label={`Grafik: ${points.length} kayıt, ${minV.toFixed(1)} ile ${maxV.toFixed(1)} arası`}>
+      aria-label={`Grafik: ${points.length} kayıt, ${fmt(minV)} ile ${fmt(maxV)} arası`}>
       <defs>
         <linearGradient id={`g_${id}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color={color} stop-opacity=".25" />
@@ -51,13 +53,13 @@ export function LineChart({ points, color, id, avg }: { points: Pt[]; color: str
         return (
           <g key={i}>
             <circle cx={x.toFixed(1)} cy={y.toFixed(1)} r={isLast ? 4 : 2.5} fill={color} opacity={isLast ? 1 : 0.7} />
-            {showDate && <text x={x.toFixed(1)} y={H - 4} text-anchor="middle" fill={label} font-size="8" font-family="DM Mono,monospace">{points[i].date.slice(5)}</text>}
-            {isLast && <text x={x.toFixed(1)} y={(y - 8).toFixed(1)} text-anchor="middle" fill={color} font-size="9" font-family="DM Mono,monospace" font-weight="500">{points[i].v.toFixed(1)}</text>}
+            {showDate && <text x={x.toFixed(1)} y={H - 4} text-anchor={isLast ? 'end' : i === 0 ? 'start' : 'middle'} fill={label} font-size="8" font-family="DM Mono,monospace">{points[i].date.slice(5)}</text>}
+            {isLast && <text x={x.toFixed(1)} y={(y - 8).toFixed(1)} text-anchor="end" fill={color} font-size="9" font-family="DM Mono,monospace" font-weight="500">{fmt(points[i].v)}</text>}
           </g>
         );
       })}
       {[[minV, PT + cH], [(minV + maxV) / 2, PT + cH / 2], [maxV, PT]].map(([v, yp], i) => (
-        <text key={i} x={PL - 4} y={(yp + 3.5).toFixed(1)} text-anchor="end" fill={label} font-size="8" font-family="DM Mono,monospace">{v.toFixed(1)}</text>
+        <text key={i} x={PL - 4} y={(yp + 3.5).toFixed(1)} text-anchor="end" fill={label} font-size="8" font-family="DM Mono,monospace">{fmt(v)}</text>
       ))}
     </svg>
   );

@@ -83,7 +83,7 @@ function DayTabs({ date, todayStr }: { date: string; todayStr: string }) {
   const s = useStore();
   return (
     <div class="day-tabs" id="day-tabs">
-      {weekDates(todayStr).map(d => {
+      {weekDates(date).map(d => {
         const tk = typeKeyFor(s, d);
         const meta = WORKOUT_TYPE_META[tk];
         return (
@@ -105,8 +105,11 @@ function DayBar({ date }: { date: string }) {
   const meta = metaFor(s, date);
   const c = hex(meta.color);
   const overridden = !!s.settings.app.dateWorkoutType[date];
+  const t = useBox(today);
+  const away = !weekDates(t).includes(date);
   return (
     <div class="day-header-badge">
+      {away && <button class="badge back-today" onClick={() => selectDate(t)} aria-label="Bugüne dön">‹ Bugün</button>}
       <button class="badge" style={{ background: c + '1f', color: c, padding: '7px 14px', fontSize: '13px', border: 'none' }}
         onClick={() => openTypePicker(date)} aria-label={`Gün tipi: ${meta.name}. Değiştir`}>{meta.name} ▾</button>
       {overridden && (
