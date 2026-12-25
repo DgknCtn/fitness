@@ -74,18 +74,27 @@ test('H4: Geri al yalnızca kendi işlemini geri alır', async ({ page }) => {
 test('H5: programdan silinen hareketin geçmişi Arşiv başlığında görünür', async ({ page }) => {
   const data = fixture('spor_v3.sample.json');
   data.workoutLogs.x_gone = [{ date: '2026-11-01', weight: 40, sets: [{ kg: '40', reps: '8', done: true }] }];
+  data.workoutLogs.x_ham = [{ date: '2026-12-01', weight: 14, sets: [{ kg: '14', reps: '10', done: true }] }];
   await start(page, data);
-  // Programdan sil
   await page.locator('#nav-edit').click();
-  await page.locator('#workout-day-tabs .chip', { hasText: 'Pull' }).first().click();
+  await page.locator('#workout-day-tabs .chip', { hasText: /^Pull$/ }).click();
+  // Yalnızca bu günde olan hareket → Arşiv
+  await page.locator('#workout-exercise-list .edit-row', { hasText: 'Test Hammer Curl' }).click();
+  await page.locator('#sheet-body .big-btn.danger').click();
+  // Başka günde de olan hareket → geçmişi o grupta kalır
   await page.locator('#workout-exercise-list .edit-row', { hasText: 'Test Row' }).click();
   await page.locator('#sheet-body .big-btn.danger').click();
-  expect((await stored(page)).archivedExercises.x_row.name).toBe('Test Row');
+  expect((await stored(page)).archivedExercises.x_ham.name).toBe('Test Hammer Curl');
   await page.locator('#nav-track').click();
   const arsiv = page.locator('.ex-acc', { hasText: 'ARŞİV' });
   await arsiv.locator('.ex-acc-head').click();
-  await expect(arsiv).toContainText('Test Row');
+  await expect(arsiv).toContainText('Test Hammer Curl');
   await expect(arsiv).toContainText('Silinmiş hareket');
+  await expect(arsiv).not.toContainText('Test Row');
+  const pull = page.locator('.ex-acc', { hasText: 'PULL 2 + LEGS' });
+  await pull.locator('.ex-acc-head').click();
+  await pull.locator('.ex-item-head', { hasText: 'Test Row' }).click();
+  await expect(pull).toContainText('55 kg');
 });
 
 test('H6: ad değişince diğer günlerde de değiştir seçeneği', async ({ page }) => {

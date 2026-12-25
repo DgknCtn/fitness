@@ -1332,7 +1332,7 @@ function renderTabs() {
     tab.className = `day-tab c-${meta.color} ${isToday?'today':''} ${dateStr===selectedDate?'active':''}`;
     tab.dataset.date = dateStr;
     tab.dataset.dow = dow;
-    tab.innerHTML = `<span class="day-name">${DAYS_TR[dow]}</span><span class="day-num">${date.getDate()}</span><span class="day-type">${TYPE_SHORT[typeKey] || meta.name.slice(0,4).toUpperCase()}</span>`;
+    tab.innerHTML = `<span class="day-name">${DAYS_TR[dow]}</span><span class="day-num">${date.getDate()}</span><span class="day-type">${TYPE_SHORT[typeKey] || meta.name.slice(0,4).toLocaleUpperCase('tr-TR')}</span>`;
     tab.onclick = ()=>renderDay(dow, dateStr);
     container.appendChild(tab);
   }
@@ -1512,7 +1512,7 @@ function selectWorkoutType(key) { activeWorkoutType = key; renderWorkoutDayTabs(
 function renderExerciseList() {
   const d = getData();
   const meta = WORKOUT_TYPE_META[activeWorkoutType];
-  document.getElementById('workout-edit-title').textContent = `${meta.name.toUpperCase()} EGZERSİZLERİ · düzenlemek için dokun`;
+  document.getElementById('workout-edit-title').textContent = `${meta.name.toLocaleUpperCase('tr-TR')} EGZERSİZLERİ · düzenlemek için dokun`;
   if(!d.workoutTypes[activeWorkoutType]) d.workoutTypes[activeWorkoutType]=[];
   const exs = d.workoutTypes[activeWorkoutType];
   const list = document.getElementById('workout-exercise-list');
@@ -1584,7 +1584,13 @@ function deleteExercise(idx) {
   const type = activeWorkoutType;
   withUndo('Egzersiz silindi', d => {
     const [ex] = d.workoutTypes[type].splice(idx, 1);
-    return d2 => reinsert(d2.workoutTypes[type], idx, ex);
+    // Geçmiş kaybolmasın: adını arşivde tut (H5)
+    const hadArchive = d.archivedExercises[ex.id];
+    d.archivedExercises[ex.id] = { name: ex.name, typeKey: type, deletedAt: todayStr() };
+    return d2 => {
+      reinsert(d2.workoutTypes[type], idx, ex);
+      if (hadArchive) d2.archivedExercises[ex.id] = hadArchive; else delete d2.archivedExercises[ex.id];
+    };
   });
 }
 
@@ -2026,7 +2032,7 @@ function renderChart(entries) {
   const m = METRICS.find(x=>x.key===activeMetric);
   const valid = entries.filter(e => e[m.key] != null && e[m.key] !== '').slice(-14);
 
-  document.getElementById('chart-title').textContent = `${m.label.toUpperCase()} (${m.unit})`;
+  document.getElementById('chart-title').textContent = `${m.label.toLocaleUpperCase('tr-TR')} (${m.unit})`;
 
   if (valid.length < 2) {
     document.getElementById('chart-range').textContent = '';
@@ -2192,6 +2198,17 @@ function getExerciseGroups() {
       }
     });
   });
+  // Programda olmayan ama kaydı bulunan hareketler (H5). Aynı adlı hareket varsa onun geçmişine katılır,
+  // yoksa Arşiv'de görünür.
+  const known = new Set(Array.from(groups.values()).flatMap(g => g.ids));
+  Object.keys(d.workoutLogs || {}).forEach(id => {
+    if (known.has(id) || !(d.workoutLogs[id] || []).length) return;
+    const arc = (d.archivedExercises || {})[id];
+    const name = arc ? arc.name : `Silinmiş hareket (${id})`;
+    const key = name.toLowerCase().trim();
+    if (groups.has(key)) { groups.get(key).ids.push(id); return; }
+    groups.set(key, { name, ids: [id], typeKeys: arc && arc.typeKey ? [arc.typeKey] : [], archived: true });
+  });
   return Array.from(groups.values());
 }
 
@@ -2248,12 +2265,14 @@ function renderExerciseSelector() {
   const sections = [];
   const claimed = new Set();
   Object.entries(WORKOUT_TYPE_META).filter(([,m]) => m.isTraining).forEach(([tk, meta]) => {
-    const items = groups.filter(g => (g.typeKeys[0] || '') === tk);
+    const items = groups.filter(g => !g.archived && (g.typeKeys[0] || '') === tk);
     items.forEach(g => claimed.add(g.name));
     if (items.length) sections.push({ tk, meta, items });
   });
-  const orphans = groups.filter(g => !claimed.has(g.name));
+  const orphans = groups.filter(g => !g.archived && !claimed.has(g.name));
   if (orphans.length) sections.push({ tk:'other', meta:{ name:'Diğer', color:'push' }, items:orphans });
+  const archived = groups.filter(g => g.archived);
+  if (archived.length) sections.push({ tk:'archive', meta:{ name:'Arşiv', color:'swim' }, items:archived });
 
   if (expandedSections === null) expandedSections = new Set(sections.length ? [sections[0].tk] : []);
 
@@ -2265,7 +2284,7 @@ function renderExerciseSelector() {
       <div class="ex-acc-head" onclick="toggleExSection('${sec.tk}')">
         <span class="ex-acc-caret">${open ? '▾' : '▸'}</span>
         <span class="color-dot" style="background:${c}"></span>
-        <span class="ex-acc-title">${escapeHtml(sec.meta.name.toUpperCase())}</span>
+        <span class="ex-acc-title">${escapeHtml(sec.meta.name.toLocaleUpperCase('tr-TR'))}</span>
         <span class="ex-acc-count">${sec.items.length}</span>
       </div>${body}
     </div>`;
@@ -2276,7 +2295,7 @@ function renderExRow(g) {
   const logs  = getMergedLogs(g);
   const color = groupColor(g);
   const last  = logs.length ? logs[logs.length-1].weight + ' kg' : '—';
-  const multi = (g.typeKeys || []).length > 1
+  const multi = g.archived ? ` · Silinmiş hareket` : (g.typeKeys || []).length > 1
     ? ` · ${escapeHtml(g.typeKeys.map(tk => WORKOUT_TYPE_META[tk]?.name || '').join('+'))}` : '';
   const isOpen = g.name === activeExName;
   const detail = isOpen ? `<div class="ex-item-detail">${renderExDetail(g, logs, color)}</div>` : '';
