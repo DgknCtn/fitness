@@ -161,3 +161,17 @@ test('antrenman sürerken ekran kilidi istenir', async ({ page }) => {
   await page.getByRole('button', { name: 'Başlat' }).click();
   await expect.poll(() => page.evaluate(() => window.__wl)).toBeGreaterThan(0);
 });
+
+test('IndexedDB yazması bitmeden sayfa kapanırsa son set günlükten geri gelir', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => { globalThis.__sporFailWrites = true; });
+  await rows(page, 'Test Chest Press').nth(0).locator('.set-check').click();
+  await expect(page.locator('#save-error')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('spor_pending'))).toContain('"done":true');
+  await page.reload(); // bayrak sıfırlanır: bu sefer yazma başarılı
+  await page.locator('.bottom-nav').waitFor();
+  await expect(rows(page, 'Test Chest Press').nth(0)).toHaveClass(/done/);
+  await expect.poll(() => page.evaluate(async () => { await window.__spor.flush(); return localStorage.getItem('spor_pending'); })).toBeNull();
+  const d = await stored(page);
+  expect(setsOf(d, '2026-12-07', 'x_press')[0]).toMatchObject({ done: true, kg: 62.5, reps: 6 });
+});
