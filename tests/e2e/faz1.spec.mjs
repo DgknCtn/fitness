@@ -59,6 +59,7 @@ test('H3: depolama hatası kalıcı uyarı gösterir', async ({ page }) => {
 test('H4: Geri al yalnızca kendi işlemini geri alır', async ({ page }) => {
   await start(page);
   await page.locator('#nav-track').click();
+  await page.locator('#track-seg [data-tab=body]').click();
   await page.locator('.measure-entry').first().click();
   await page.locator('#sheet-body .big-btn.danger').click();
   await expect(page.locator('#toast')).toContainText('Ölçüm silindi');
@@ -85,6 +86,7 @@ test('H5: programdan silinen hareketin geçmişi Arşiv başlığında görünü
   await page.locator('#sheet-body .big-btn.danger').click();
   expect((await stored(page)).exercises.find(e => e.name === 'Test Hammer Curl').archived).toBe(true);
   await page.locator('#nav-track').click();
+  await page.locator('#track-seg [data-tab=exercises]').click();
   const arsiv = page.locator('.ex-acc', { hasText: 'ARŞİV' });
   await arsiv.locator('.ex-acc-head').click();
   await expect(arsiv).toContainText('Test Hammer Curl');
@@ -128,6 +130,7 @@ test('H8: tamamlanmamış setin kg değeri en ağır set sayılmaz', async ({ pa
   await start(page);
   await firstSetRow(page).locator('.set-inp').nth(0).fill('200');
   await page.locator('#nav-track').click();
+  await page.locator('#track-seg [data-tab=exercises]').click();
   const row = page.locator('.ex-item-head', { hasText: 'Test Chest Press' });
   await expect(row.locator('.ex-item-last')).toHaveText('62.5 kg');
 });

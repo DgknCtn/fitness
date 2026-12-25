@@ -21,6 +21,9 @@ const pages = [
     await r.nth(0).locator('.set-check').click();
     await p.getByRole('button', { name: '■ Bitir' }).click();
   }],
+  ['gelisim-takvim', async p => { await p.locator('#nav-track').click(); await p.locator('#track-seg [data-tab=calendar]').click(); await p.getByRole('button', { name: 'Önceki ay' }).click(); }],
+  ['gelisim-hareket', async p => { await p.locator('#nav-track').click(); await p.locator('#track-seg [data-tab=exercises]').click(); await p.locator('.ex-item-head').first().click(); }],
+  ['gelisim-vucut', async p => { await p.locator('#nav-track').click(); await p.locator('#track-seg [data-tab=body]').click(); }],
   ['antrenman-cardio', async p => p.locator('.cardio').scrollIntoViewIfNeeded()],
 ];
 for (const [name, go] of pages) {
